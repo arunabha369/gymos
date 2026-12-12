@@ -11,11 +11,26 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@500;600;700;800&display=swap" rel="stylesheet" />
     <title>GymOS · Gym Management</title>
     <script>
-      try { if ((localStorage.getItem('theme') || 'dark') === 'dark') document.documentElement.classList.add('dark'); } catch (e) {}
+      var t = 'dark'; try { t = localStorage.getItem('theme') || 'dark'; } catch (e) {}
+      if (t === 'dark') document.documentElement.classList.add('dark');
     </script>
   </head>
   <body class="bg-ink-50 text-ink-900 dark:bg-ink-950 dark:text-ink-100 antialiased">
-    <div id="root"></div>
+    <div id="root"><div id="boot" style="display:grid;place-items:center;min-height:100vh;font:15px system-ui,sans-serif;opacity:.7">Loading GymOS…</div></div>
+    <script>
+      // If the app can't start, say why instead of leaving a blank page
+      (function () {
+        var shown = false;
+        function show(msg) {
+          var b = document.getElementById('boot');
+          if (!b || shown) return; shown = true;
+          b.textContent = 'GymOS could not start: ' + msg;
+        }
+        window.addEventListener('error', function (e) { show(e.message || 'a script failed to load'); }, true);
+        window.addEventListener('unhandledrejection', function (e) { show(String((e.reason && e.reason.message) || e.reason)); });
+        setTimeout(function () { show('it took too long to load. Try reloading the page.'); }, 20000);
+      })();
+    </script>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

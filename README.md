@@ -215,4 +215,4 @@ server/
 
 ## Clickable demo build (no server needed)
 
-`npm run build:demo` builds a self-contained demo into `client/dist-demo/`. It runs the real UI against recorded Pulse Fitness data, so prospects can click through every screen (owner, staff, trainer and member logins) without a database. Changes aren't saved in demo mode. Host the folder on any static host, or open it from a local static server.
+`npm run build:demo` builds the demo as one self-contained file, `client/dist-demo/index.html`. It runs the real UI against recorded Pulse Fitness data, so prospects can click through every screen (owner, staff, trainer and member logins) without a database. Changes aren't saved in demo mode. Send that file, host it on any static host, or open it straight from your computer.

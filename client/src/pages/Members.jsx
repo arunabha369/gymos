@@ -7,6 +7,7 @@ import api from '../lib/api';
 import { Card, PageHeader, Button, SearchInput, Tabs, Table, Avatar, Badge, Spinner, Empty, Select, cx } from '../components/ui';
 import MemberForm from '../components/MemberForm';
 import { date, daysLeft, ago, downloadCSV, whatsappLink, fillTemplate, inr } from '../lib/format';
+import { store } from '../lib/store.js';
 
 export default function Members() {
   const [sp, setSp] = useSearchParams();
@@ -16,11 +17,11 @@ export default function Members() {
   const [dq, setDq] = useState('');
   const [status, setStatus] = useState(sp.get('status') || '');
   const [trainer, setTrainer] = useState('');
-  const [view, setView] = useState(() => localStorage.getItem('membersView') || 'list');
+  const [view, setView] = useState(() => store.get('membersView') || 'list');
   const [open, setOpen] = useState(sp.get('new') === '1');
   const { data: settings } = useSettings();
   useEffect(() => { const t = setTimeout(() => setDq(q), 250); return () => clearTimeout(t); }, [q]);
-  useEffect(() => localStorage.setItem('membersView', view), [view]);
+  useEffect(() => store.set('membersView', view), [view]);
   const params = new URLSearchParams({ limit: 300, ...(dq && { q: dq }), ...(status && { status }), ...(trainer && { trainer }) }).toString();
   const { data, isLoading } = useApi(['members', params], `/members?${params}`);
   const { data: staff } = useApi(['staff', 'trainers'], '/staff?role=trainer');
