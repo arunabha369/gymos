@@ -1,0 +1,371 @@
+import React, { useState, useEffect, useCallback } from 'react'
+import { PageHeader } from '@/components/ui/page-header'
+import { StatCard } from '@/components/ui/stat-card'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Badge } from '@/components/ui/badge'
+import { DataTable } from '@/components/ui/data-table'
+import { Tabs } from '@/components/ui/tabs'
+import { QuickCheckInModal } from '@/components/admin/attendance/QuickCheckInModal'
+import { QrScannerModal } from '@/components/admin/attendance/QrScannerModal'
+import { AssignMembershipModal } from '@/components/admin/memberships/AssignMembershipModal'
+import { RenewMembershipModal } from '@/components/admin/memberships/RenewMembershipModal'
+import { useToast } from '@/hooks/useToast'
+import {
+  fetchAttendanceLogs,
+  checkOutMember,
+  fetchActiveGymOccupancyCount,
+  calculateAverageSessionDuration,
+  calculatePeakTimeHour
+} from '@/services/attendanceService'
+import {
+  CalendarCheck,
+  Clock,
+  Search,
+  LogOut,
+  Zap,
+  Activity,
+  Flame,
+  UserCheck,
+  QrCode,
+  Calendar
+} from 'lucide-react'
+
+export function Attendance() {
+  const { toast } = useToast()
+
+  const [loading, setLoading] = useState(true)
+  const [logs, setLogs] = useState([])
+  const [activeGymOccupancy, setActiveGymOccupancy] = useState(0)
+
+  const [search, setSearch] = useState('')
+  const [dateRange, setDateRange] = useState('today')
+  const [customStartDate, setCustomStartDate] = useState('')
+  const [customEndDate, setCustomEndDate] = useState('')
+
+  // Modals state
+  const [isCheckInOpen, setIsCheckInOpen] = useState(false)
+  const [isQrScannerOpen, setIsQrScannerOpen] = useState(false)
+  const [assignMemberTarget, setAssignMemberTarget] = useState(null)
+  const [renewMemberTarget, setRenewMemberTarget] = useState(null)
+
+  const loadAttendance = useCallback(async () => {
+    setLoading(true)
+    try {
+      const [data, occupancyCount] = await Promise.all([
+        fetchAttendanceLogs({
+          dateRange,
+          customStartDate: dateRange === 'custom' ? customStartDate : null,
+          customEndDate: dateRange === 'custom' ? customEndDate : null,
+          search
+        }),
+        fetchActiveGymOccupancyCount()
+      ])
+
+      setLogs(data || [])
+      setActiveGymOccupancy(occupancyCount || 0)
+    } catch (err) {
+      console.error('[Attendance] Load error:', err)
+      toast.error('Error', 'Could not fetch attendance logs from Supabase.')
+    } finally {
+      setLoading(false)
+    }
+  }, [dateRange, customStartDate, customEndDate, search])
+
+  useEffect(() => {
+    loadAttendance()
+  }, [loadAttendance])
+
+  const handleCheckOut = async (logId, memberName) => {
+    try {
+      await checkOutMember(logId)
+      toast.success('Member Checked Out', `${memberName || 'Member'} checked out successfully.`)
+      loadAttendance()
+    } catch (err) {
+      console.error('[Attendance] Check-out error:', err)
+      toast.error('Check-out Error', err.message || 'Could not record check-out.')
+    }
+  }
+
+  const formatTimeOnly = (dateStr) => {
+    if (!dateStr) return '—'
+    return new Date(dateStr).toLocaleTimeString('en-IN', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true
+    })
+  }
+
+  // Dynamic KPI Calculations from Real Supabase Data
+  const totalCheckIns = logs.length
+  const avgDurationStr = calculateAverageSessionDuration(logs)
+  const peakTimeStr = calculatePeakTimeHour(logs)
+
+  const filterTabs = [
+    { id: 'today', label: 'Today' },
+    { id: 'yesterday', label: 'Yesterday' },
+    { id: 'week', label: 'This Week' },
+    { id: 'month', label: 'This Month' },
+    { id: 'custom', label: 'Custom Range' }
+  ]
+
+  const columns = [
+    {
+      header: 'Member',
+      accessorKey: 'members',
+      render: (row) => (
+        <div className="flex items-center gap-3">
+          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/20 text-primary font-bold text-xs shrink-0 border border-primary/30">
+            {row.members?.full_name?.charAt(0) || 'M'}
+          </div>
+          <div className="flex flex-col min-w-0">
+            <span className="font-semibold text-foreground text-xs truncate">{row.members?.full_name}</span>
+            <span className="text-[11px] text-muted-foreground">{row.members?.phone}</span>
+          </div>
+        </div>
+      )
+    },
+    {
+      header: 'Member Code',
+      accessorKey: 'member_code',
+      render: (row) => (
+        <span className="font-mono text-xs font-bold text-primary">
+          {row.members?.member_code || '—'}
+        </span>
+      )
+    },
+    {
+      header: 'Membership',
+      accessorKey: 'memberships',
+      render: (row) => (
+        <span className="text-xs text-foreground font-medium">
+          {row.memberships?.membership_plans?.name || 'Subscription Contract'}
+        </span>
+      )
+    },
+    {
+      header: 'Check-In',
+      accessorKey: 'check_in_time',
+      render: (row) => (
+        <span className="text-xs font-semibold text-foreground">
+          {formatTimeOnly(row.check_in_time)}
+        </span>
+      )
+    },
+    {
+      header: 'Check-Out',
+      accessorKey: 'check_out_time',
+      render: (row) => row.check_out_time ? (
+        <span className="text-xs text-muted-foreground">{formatTimeOnly(row.check_out_time)}</span>
+      ) : (
+        <span className="text-xs text-emerald-400 font-medium italic">Inside Gym</span>
+      )
+    },
+    {
+      header: 'Duration',
+      accessorKey: 'duration',
+      render: (row) => (
+        <span className="text-xs font-medium text-foreground">
+          {row.duration}
+        </span>
+      )
+    },
+    {
+      header: 'Method',
+      accessorKey: 'access_method',
+      render: (row) => (
+        <Badge
+          variant={row.access_method === 'qr' ? 'emerald' : 'outline'}
+          className="text-[10px] font-mono uppercase tracking-wider"
+        >
+          {row.access_method || row.attendance_method || 'manual'}
+        </Badge>
+      )
+    },
+    {
+      header: 'Status',
+      accessorKey: 'status',
+      render: (row) => !row.check_out_time ? (
+        <Badge variant="emerald" className="text-[10px] gap-1 animate-pulse">
+          <Zap className="w-3 h-3 text-emerald-400 fill-current" />
+          <span>Inside</span>
+        </Badge>
+      ) : (
+        <Badge variant="muted" className="text-[10px]">
+          Completed
+        </Badge>
+      )
+    },
+    {
+      header: 'Actions',
+      accessorKey: 'action',
+      render: (row) => !row.check_out_time ? (
+        <Button
+          size="sm"
+          variant="secondary"
+          onClick={() => handleCheckOut(row.id, row.members?.full_name)}
+          className="text-xs gap-1 h-7 text-amber-300 hover:bg-amber-500/20 shadow-sm"
+        >
+          <LogOut className="w-3.5 h-3.5" />
+          <span>Check Out</span>
+        </Button>
+      ) : (
+        <span className="text-xs text-muted-foreground font-mono">Closed</span>
+      )
+    }
+  ]
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Attendance Dashboard"
+        description="Monitor gym occupancy, track member attendance, and manage check-ins effortlessly."
+        actions={
+          <div className="flex items-center gap-2">
+            <Button
+              size="lg"
+              variant="outline"
+              onClick={() => setIsQrScannerOpen(true)}
+              className="gap-2 text-sm border-primary/40 text-primary hover:bg-primary/10 shadow-sm"
+            >
+              <QrCode className="w-5 h-5 text-primary" />
+              <span>Scan QR</span>
+            </Button>
+            <Button size="lg" onClick={() => setIsCheckInOpen(true)} className="gap-2 shadow-md px-5 text-sm">
+              <Zap className="w-5 h-5 text-primary-foreground fill-current" />
+              <span>Fast Check In</span>
+            </Button>
+          </div>
+        }
+      />
+
+      {/* DYNAMIC KPI CARDS DERIVED FROM REAL SUPABASE DATA */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <StatCard
+          title="Active Gym Occupancy"
+          value={activeGymOccupancy}
+          subtext="Members currently inside gym"
+          icon={Activity}
+        />
+        <StatCard
+          title="Check-ins Today"
+          value={totalCheckIns}
+          subtext="Check-ins in selected period"
+          icon={CalendarCheck}
+        />
+        <StatCard
+          title="Average Workout Time"
+          value={avgDurationStr}
+          subtext="Calculated from completed sessions"
+          icon={Clock}
+        />
+        <StatCard
+          title="Peak Check-in Time"
+          value={peakTimeStr}
+          subtext="Hour with highest check-ins"
+          icon={Flame}
+        />
+      </div>
+
+      {/* FILTERS & SEARCH BAR */}
+      <div className="space-y-3 bg-card p-3.5 rounded-xl border border-border">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-2.5 w-4 h-4 text-muted-foreground pointer-events-none" />
+            <Input
+              placeholder="Search check-in log by member name, phone or GYM code..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="pl-9"
+            />
+          </div>
+
+          <Tabs
+            tabs={filterTabs}
+            activeTab={dateRange}
+            onChange={setDateRange}
+          />
+        </div>
+
+        {/* CUSTOM DATE RANGE PICKER INPUTS */}
+        {dateRange === 'custom' && (
+          <div className="flex items-center gap-3 pt-2 border-t border-border/40 text-xs">
+            <div className="flex items-center gap-2">
+              <span className="text-muted-foreground font-medium">From:</span>
+              <Input
+                type="date"
+                value={customStartDate}
+                onChange={(e) => setCustomStartDate(e.target.value)}
+                className="h-8 text-xs w-36"
+              />
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-muted-foreground font-medium">To:</span>
+              <Input
+                type="date"
+                value={customEndDate}
+                onChange={(e) => setCustomEndDate(e.target.value)}
+                className="h-8 text-xs w-36"
+              />
+            </div>
+            <Button size="sm" onClick={loadAttendance} className="h-8 text-xs">
+              Apply Filter
+            </Button>
+          </div>
+        )}
+      </div>
+
+      {/* ATTENDANCE DATA TABLE WITH EMPTY STATE */}
+      <div className="rounded-xl border border-border bg-card overflow-hidden">
+        <DataTable
+          columns={columns}
+          data={logs}
+          isLoading={loading}
+          emptyTitle="No check-ins recorded for this period."
+          emptyDescription="Click Scan QR or Fast Check In to record member entries."
+        />
+      </div>
+
+      {/* MODALS */}
+      <QrScannerModal
+        isOpen={isQrScannerOpen}
+        onClose={() => setIsQrScannerOpen(false)}
+        onSuccess={loadAttendance}
+        onOpenFastCheckIn={() => setIsCheckInOpen(true)}
+      />
+
+      <QuickCheckInModal
+        isOpen={isCheckInOpen}
+        onClose={() => setIsCheckInOpen(false)}
+        onSuccess={loadAttendance}
+        onOpenAssignMembership={(member) => setAssignMemberTarget(member)}
+        onOpenRenewMembership={(member) => setRenewMemberTarget(member)}
+      />
+
+      {assignMemberTarget && (
+        <AssignMembershipModal
+          isOpen={!!assignMemberTarget}
+          onClose={() => setAssignMemberTarget(null)}
+          member={assignMemberTarget}
+          onSuccess={() => {
+            setAssignMemberTarget(null)
+            loadAttendance()
+          }}
+        />
+      )}
+
+      {renewMemberTarget && (
+        <RenewMembershipModal
+          isOpen={!!renewMemberTarget}
+          onClose={() => setRenewMemberTarget(null)}
+          member={renewMemberTarget}
+          membership={renewMemberTarget.memberships?.[0]}
+          onSuccess={() => {
+            setRenewMemberTarget(null)
+            loadAttendance()
+          }}
+        />
+      )}
+    </div>
+  )
+}

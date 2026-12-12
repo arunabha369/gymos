@@ -1,0 +1,136 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  /* Light Mode Palette */
+  :root, .light {
+    --background: 0 0% 98%;             /* Crisp Light Slate Background #FAFAFA */
+    --foreground: 222 47% 11%;          /* Near Black Text #0F172A */
+
+    --card: 0 0% 100%;                  /* Pure White Card Surface #FFFFFF */
+    --card-foreground: 222 47% 11%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 47% 11%;
+
+    --primary: 174 72% 38%;             /* Teal Primary #0D9488 */
+    --primary-foreground: 0 0% 100%;    /* White Contrast Text */
+
+    --secondary: 210 40% 96%;           /* Light Muted Slate #F1F5F9 */
+    --secondary-foreground: 222 47% 11%;
+
+    --muted: 210 40% 96%;
+    --muted-foreground: 215 16% 47%;    /* Muted Slate Text #64748B */
+
+    --accent: 210 40% 94%;
+    --accent-foreground: 222 47% 11%;
+
+    --destructive: 0 84% 60%;           /* Rose Red */
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 214 32% 91%;              /* Light Slate Border #E2E8F0 */
+    --input: 214 32% 91%;
+    --ring: 174 72% 38%;                /* Teal focus ring */
+
+    --radius: 0.5rem;
+
+    /* Chart Colors */
+    --chart-1: 174 72% 38%;
+    --chart-2: 199 89% 48%;
+    --chart-3: 160 84% 39%;
+    --chart-4: 38 92% 50%;
+    --chart-5: 215 16% 47%;
+
+    /* Sidebar Tokens */
+    --sidebar-background: 0 0% 100%;    /* White Sidebar Background */
+    --sidebar-foreground: 215 16% 47%;
+    --sidebar-primary: 174 72% 38%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 210 40% 96%;
+    --sidebar-accent-foreground: 222 47% 11%;
+    --sidebar-border: 214 32% 91%;
+    --sidebar-ring: 174 72% 38%;
+  }
+
+  /* Dark Mode Palette (Default) */
+  .dark {
+    --background: 220 18% 7%;           /* Dark near-black charcoal #0d1117 */
+    --foreground: 210 40% 98%;          /* High readability crisp text #f8fafc */
+
+    --card: 220 14% 10%;                /* Dark charcoal slate surface #13171f */
+    --card-foreground: 210 40% 98%;
+
+    --popover: 220 14% 10%;             /* Popover surface #13171f */
+    --popover-foreground: 210 40% 98%;
+
+    --primary: 174 72% 43%;             /* Modern Teal Primary #14B8A6 */
+    --primary-foreground: 220 18% 7%;   /* Dark contrast text on primary buttons */
+
+    --secondary: 220 13% 15%;           /* Dark slate secondary #1a2029 */
+    --secondary-foreground: 210 40% 98%;
+
+    --muted: 220 13% 14%;               /* Muted slate background #171c24 */
+    --muted-foreground: 215 16% 65%;     /* Muted gray-blue text #94a3b8 */
+
+    --accent: 220 13% 16%;              /* Hover accent #1d232e */
+    --accent-foreground: 210 40% 98%;
+
+    --destructive: 0 84% 60%;           /* Rose Red #ef4444 */
+    --destructive-foreground: 210 40% 98%;
+
+    --border: 220 13% 16%;              /* Subtle border #1d232e */
+    --input: 220 13% 16%;               /* Form control border */
+    --ring: 174 72% 43%;                /* Teal focus ring */
+
+    --radius: 0.5rem;                   /* 8px soft rounded corners */
+
+    /* Chart Colors */
+    --chart-1: 174 72% 43%;             /* Teal Primary */
+    --chart-2: 199 89% 48%;             /* Sky Blue */
+    --chart-3: 160 84% 39%;             /* Emerald Green */
+    --chart-4: 38 92% 50%;              /* Amber */
+    --chart-5: 215 20% 65%;             /* Gray Blue Slate */
+
+    /* Sidebar Tokens */
+    --sidebar-background: 220 18% 7%;   /* Dark charcoal sidebar background */
+    --sidebar-foreground: 215 16% 65%;   /* Muted gray-blue text */
+    --sidebar-primary: 174 72% 43%;     /* Teal active navigation accent */
+    --sidebar-primary-foreground: 220 18% 7%;
+    --sidebar-accent: 220 13% 14%;      /* Sidebar hover background */
+    --sidebar-accent-foreground: 210 40% 98%;
+    --sidebar-border: 220 13% 14%;      /* Sidebar divider line */
+    --sidebar-ring: 174 72% 43%;
+  }
+}
+
+/* Global Base Styles */
+body {
+  background-color: hsl(var(--background));
+  color: hsl(var(--foreground));
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Custom Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: hsl(var(--background));
+}
+::-webkit-scrollbar-thumb {
+  background: hsl(var(--border));
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--muted-foreground) / 0.5);
+}
+
+/* Global Print Styles - Hide Navbars, Sidebars & Header Bars */
+@media print {
+  header, nav, aside, .print-hidden, [role="banner"] {
+    display: none !important;
+  }
+}
