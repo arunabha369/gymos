@@ -212,3 +212,7 @@ server/
 - Automatic SMS or WhatsApp sending through a paid API (today messages open WhatsApp with the text filled in)
 - Biometric or turnstile hardware integration
 - Multiple branches under one account
+
+## Clickable demo build (no server needed)
+
+`npm run build:demo` builds a self-contained demo into `client/dist-demo/`. It runs the real UI against recorded Pulse Fitness data, so prospects can click through every screen (owner, staff, trainer and member logins) without a database. Changes aren't saved in demo mode. Host the folder on any static host, or open it from a local static server.

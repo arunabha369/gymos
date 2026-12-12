@@ -11,3 +11,5 @@ coverage/
 smoke.test.jsx
 vitest.smoke.config.mjs
 .vercel/
+
+client/dist-demo/

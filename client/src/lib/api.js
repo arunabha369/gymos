@@ -2,6 +2,8 @@ import axios from 'axios';
 
 export const API_BASE = import.meta.env.VITE_API_URL || '';
 const api = axios.create({ baseURL: `${API_BASE}/api` });
+// Demo build (npm run build:demo): no server, answers come from recorded data
+if (import.meta.env.VITE_DEMO) api.defaults.adapter = (cfg) => import('../demo/adapter.js').then((m) => m.default({ ...cfg, url: cfg.url }));
 
 api.interceptors.request.use((cfg) => {
   const t = localStorage.getItem('token');
