@@ -1,5 +1,5 @@
 import 'dotenv/config';
-process.env.TZ = process.env.TZ || 'Asia/Kolkata'; // gym's local time for day keys, reminders and reports
+import './tz.js';
 import app from './app.js';
 import { connectDB } from './config/db.js';
 import { scheduleReminders } from './jobs/reminders.js';

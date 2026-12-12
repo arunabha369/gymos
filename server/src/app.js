@@ -22,6 +22,8 @@ import portal from './routes/portal.js';
 import publicRoutes from './routes/public.js';
 import settings from './routes/settings.js';
 import * as res from './routes/resources.js';
+import { File } from './models/index.js';
+import { runReminders } from './jobs/reminders.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -37,6 +39,21 @@ app.get('/api/health', (req, r) => r.json({ ok: true, time: new Date() }));
 app.use('/api/auth/login', rateLimit({ windowMs: 15 * 60 * 1000, max: 50 }));
 app.use('/api/auth', auth);
 app.use('/api/public', publicRoutes);
+
+// Uploaded images (photos, logo)
+app.get('/api/files/:id', async (req, r, next) => {
+  try {
+    const f = /^[a-f0-9]{24}$/.test(req.params.id) && (await File.findById(req.params.id));
+    if (!f) return r.status(404).end();
+    r.set({ 'Content-Type': f.contentType, 'Cache-Control': 'public, max-age=604800, immutable' }).send(f.data);
+  } catch (e) { next(e); }
+});
+
+// Daily reminders on serverless hosts (Vercel Cron calls this with CRON_SECRET)
+app.get('/api/cron/reminders', async (req, r, next) => {
+  if (!process.env.CRON_SECRET || req.get('authorization') !== `Bearer ${process.env.CRON_SECRET}`) return r.status(401).json({ message: 'Unauthorized' });
+  try { await runReminders(); r.json({ ok: true }); } catch (e) { next(e); }
+});
 
 app.use('/api', protect);
 app.use('/api/users', users);
@@ -66,7 +83,7 @@ app.use('/api', notFound);
 
 // Serve the built React app in production
 const dist = path.join(here, '..', '..', 'client', 'dist');
-if (fs.existsSync(dist)) {
+if (!process.env.VERCEL && fs.existsSync(dist)) {
   app.use(express.static(dist));
   app.get(/^\/(?!api|uploads).*/, (req, r) => r.sendFile(path.join(dist, 'index.html')));
 }

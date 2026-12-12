@@ -10,3 +10,4 @@ server/uploads/*
 coverage/
 smoke.test.jsx
 vitest.smoke.config.mjs
+.vercel/

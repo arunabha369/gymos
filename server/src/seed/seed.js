@@ -1,5 +1,5 @@
 import 'dotenv/config';
-process.env.TZ = process.env.TZ || 'Asia/Kolkata';
+import '../tz.js';
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
 import * as M from '../models/index.js';

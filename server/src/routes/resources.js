@@ -7,7 +7,7 @@ import {
 import { crudRouter } from '../utils/crud.js';
 import { asyncH, HttpError } from '../middleware/error.js';
 import { allow, STAFF, MANAGERS } from '../middleware/auth.js';
-import { upload } from '../middleware/upload.js';
+import { upload, saveUpload } from '../middleware/upload.js';
 import { nextMemberCode, round2 } from '../utils/helpers.js';
 import { createMembership } from '../utils/billing.js';
 
@@ -17,7 +17,7 @@ export const plans = crudRouter(Plan, { sort: 'type price', filters: ['type', 'a
 export const staff = Router();
 staff.post('/:id/photo', allow(...MANAGERS), upload.single('photo'), asyncH(async (req, res) => {
   if (!req.file) throw new HttpError(400, 'Upload a PNG/JPG/WEBP under 3 MB');
-  res.json(await Staff.findByIdAndUpdate(req.params.id, { photo: `/uploads/${req.file.filename}` }, { new: true }));
+  res.json(await Staff.findByIdAndUpdate(req.params.id, { photo: await saveUpload(req.file) }, { new: true }));
 }));
 staff.post('/:id/login', allow('admin'), asyncH(async (req, res) => {
   const s = await Staff.findById(req.params.id);

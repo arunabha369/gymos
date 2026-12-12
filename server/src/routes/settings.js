@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { Setting } from '../models/index.js';
 import { asyncH } from '../middleware/error.js';
 import { allow } from '../middleware/auth.js';
-import { upload } from '../middleware/upload.js';
+import { upload, saveUpload } from '../middleware/upload.js';
 import { getSettings } from '../utils/helpers.js';
 
 const r = Router();
@@ -16,7 +16,7 @@ r.put('/', allow('admin'), asyncH(async (req, res) => {
 }));
 r.post('/logo', allow('admin'), upload.single('logo'), asyncH(async (req, res) => {
   const s = await getSettings();
-  if (req.file) { s.logo = `/uploads/${req.file.filename}`; await s.save(); }
+  if (req.file) { s.logo = await saveUpload(req.file); await s.save(); }
   res.json(s);
 }));
 export default r;

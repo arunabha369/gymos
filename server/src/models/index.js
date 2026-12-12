@@ -320,3 +320,7 @@ export const Announcement = model('Announcement', announcementSchema);
 export const Notification = model('Notification', notificationSchema);
 export const Setting = model('Setting', settingSchema);
 export const Counter = model('Counter', counterSchema);
+
+// Uploaded images live in the database so the app also runs on serverless hosts (no disk)
+const fileSchema = new Schema({ data: Buffer, contentType: String, size: Number }, opts);
+export const File = model('File', fileSchema);

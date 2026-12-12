@@ -5,7 +5,7 @@ import {
 } from '../models/index.js';
 import { asyncH, HttpError } from '../middleware/error.js';
 import { allow, STAFF, MANAGERS } from '../middleware/auth.js';
-import { upload } from '../middleware/upload.js';
+import { upload, saveUpload } from '../middleware/upload.js';
 import { nextMemberCode, refreshMemberStatus, escapeRegex, addDays } from '../utils/helpers.js';
 import { createMembership } from '../utils/billing.js';
 
@@ -88,7 +88,7 @@ r.put('/:id', allow(...MANAGERS), asyncH(async (req, res) => {
 
 r.post('/:id/photo', allow(...MANAGERS), upload.single('photo'), asyncH(async (req, res) => {
   if (!req.file) throw new HttpError(400, 'Please upload a PNG, JPG or WEBP image under 3 MB');
-  const m = await Member.findByIdAndUpdate(req.params.id, { photo: `/uploads/${req.file.filename}` }, { new: true });
+  const m = await Member.findByIdAndUpdate(req.params.id, { photo: await saveUpload(req.file) }, { new: true });
   if (m?.user) await User.findByIdAndUpdate(m.user, { avatar: m.photo });
   res.json(m);
 }));

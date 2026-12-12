@@ -120,12 +120,58 @@ npm start       # serves the API and the built app on http://localhost:5000
 
 The server serves `client/dist` when it exists, so one Node process runs the whole product.
 
-### Deploying
+## Deploy to Vercel (free)
 
-- Create a free MongoDB Atlas cluster and copy its connection string into `MONGO_URI`.
-- Deploy to any Node host (Render, Railway, a VPS). Build command: `npm run install:all && npm run build`. Start command: `npm start`.
-- Set the environment variables from `server/.env.example` on the host. Set `CLIENT_URL` to your public URL.
-- Uploaded photos are stored in `server/uploads`. On hosts with temporary disks, attach a persistent volume to that folder.
+The repo is ready for Vercel: the React app is served as static files and the Express API runs as one serverless function (`api/index.js`). The database is a free MongoDB Atlas cluster.
+
+### 1. Create the database (MongoDB Atlas)
+
+1. Sign up at [mongodb.com/cloud/atlas](https://www.mongodb.com/cloud/atlas) and create a free **M0** cluster (pick the Mumbai region for India).
+2. **Database Access** → Add New Database User → choose a username and password → role "Read and write to any database".
+3. **Network Access** → Add IP Address → **Allow access from anywhere** (`0.0.0.0/0`). Vercel has no fixed IP, so this is needed.
+4. **Database** → Connect → Drivers → copy the connection string. Put your password in it and add the database name `gymos` before the `?`, for example:
+   `mongodb+srv://USER:PASSWORD@cluster0.xxxxx.mongodb.net/gymos?retryWrites=true&w=majority`
+
+### 2. Load the demo data into Atlas (from your laptop)
+
+```bash
+npm run install:all
+cp server/.env.example server/.env
+# in server/.env set MONGO_URI to the Atlas string from step 1
+npm run seed
+```
+
+The seed also creates the admin login. It wipes that database, so run it only once. For a real gym, change the demo passwords and gym details in Settings after the first login.
+
+### 3. Import the repo on Vercel
+
+1. Go to [vercel.com/new](https://vercel.com/new) and import the `gymos` repo.
+2. Leave **Root Directory** as the repo root and **Framework Preset** as Other. `vercel.json` already sets:
+   - Install command: `npm install --prefix server && npm install --prefix client`
+   - Build command: `npm run build --prefix client`
+   - Output directory: `client/dist`
+3. Under **Environment Variables** add:
+
+| Name          | Value                                              |
+|---------------|----------------------------------------------------|
+| `MONGO_URI`   | the Atlas connection string                        |
+| `JWT_SECRET`  | a long random string (for example from `openssl rand -hex 32`) |
+| `JWT_EXPIRES` | `7d`                                               |
+| `GYM_TZ`      | `Asia/Kolkata`                                     |
+| `CRON_SECRET` | another long random string (protects the daily reminder job) |
+
+4. Click **Deploy**. Open the URL Vercel gives you and log in with `admin@gym.com` / `admin123`.
+
+### Notes for Vercel
+
+- Daily reminders run through Vercel Cron at 7:00 AM India time (`vercel.json`), calling `/api/cron/reminders`.
+- Uploaded photos and the logo are stored in MongoDB, so nothing is lost between deployments.
+- Every push to `main` redeploys automatically.
+- To use your own domain: Vercel project → Settings → Domains.
+
+### Other hosts
+
+- Any Node host (Render, Railway, a VPS) also works. Build command: `npm run install:all && npm run build`. Start command: `npm start`. Set the variables from `server/.env.example`.
 - To host the client separately, set `VITE_API_URL` in `client/.env` (see `client/.env.example`).
 
 ## Environment variables
@@ -137,7 +183,8 @@ The server serves `client/dist` when it exists, so one Node process runs the who
 | `JWT_SECRET`  | Secret used to sign login tokens                |
 | `JWT_EXPIRES` | Login lifetime, for example `7d`                |
 | `CLIENT_URL`  | Allowed origin for the browser app              |
-| `TZ`          | Time zone for dates and the 7 AM reminder job (default `Asia/Kolkata`) |
+| `GYM_TZ`      | Gym time zone for dates and the 7 AM reminder job (default `Asia/Kolkata`) |
+| `CRON_SECRET` | Secret Vercel Cron sends to the reminder endpoint (Vercel only) |
 
 ## Customising for a gym
 
@@ -146,6 +193,8 @@ Log in as admin and open **Settings**: gym name, logo, address, contact, GST num
 ## Project structure
 
 ```
+api/index.js           Vercel serverless entry for the API
+vercel.json            Vercel build, routing and cron settings
 client/                React app
   src/pages/           Admin screens, kiosk, invoice, public site
   src/pages/portal/    Member app
@@ -155,7 +204,6 @@ server/
   src/models/          Mongoose models
   src/jobs/            Daily reminder job
   src/seed/            Demo data
-  uploads/             Uploaded photos
 ```
 
 ## Not included yet

@@ -1,16 +1,15 @@
 import multer from 'multer';
-import path from 'path';
-import fs from 'fs';
-import { fileURLToPath } from 'url';
+import { File } from '../models/index.js';
 
-const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'uploads');
-fs.mkdirSync(dir, { recursive: true });
-const storage = multer.diskStorage({
-  destination: dir,
-  filename: (req, file, cb) => cb(null, `${Date.now()}-${Math.round(Math.random() * 1e6)}${path.extname(file.originalname).toLowerCase()}`),
-});
+// Images are kept in MongoDB (served from /api/files/:id), so uploads work on
+// any host, including serverless ones like Vercel that have no writable disk.
 export const upload = multer({
-  storage,
+  storage: multer.memoryStorage(),
   limits: { fileSize: 3 * 1024 * 1024 },
   fileFilter: (req, file, cb) => cb(null, /image\/(png|jpe?g|webp|gif)/.test(file.mimetype)),
 });
+
+export async function saveUpload(file) {
+  const f = await File.create({ data: file.buffer, contentType: file.mimetype, size: file.size });
+  return `/api/files/${f._id}`;
+}
