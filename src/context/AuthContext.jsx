@@ -7,7 +7,12 @@ const AuthContext = createContext({
   session: null,
   loading: true,
   signIn: async () => {},
-  signOut: async () => {}
+  signOut: async () => {},
+  refreshProfile: async () => {},
+  requestPasswordReset: async () => ({}),
+  updatePassword: async () => ({}),
+  recoveryMode: false,
+  setRecoveryMode: () => {}
 })
 
 export const AuthProvider = ({ children }) => {
@@ -15,6 +20,7 @@ export const AuthProvider = ({ children }) => {
   const [profile, setProfile] = useState(null)
   const [session, setSession] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [recoveryMode, setRecoveryMode] = useState(false)
 
   useEffect(() => {
     let mounted = true
@@ -49,7 +55,10 @@ export const AuthProvider = ({ children }) => {
 
         if (newSession?.user) {
           // Only fetch profile on explicit sign-in or initial session to prevent upload disruption
-          if (event === 'INITIAL_SESSION' || event === 'SIGNED_IN') {
+          if (event === 'PASSWORD_RECOVERY') {
+            setRecoveryMode(true)
+          }
+          if (event === 'INITIAL_SESSION' || event === 'SIGNED_IN' || event === 'PASSWORD_RECOVERY') {
             await fetchProfile(newSession.user.id)
           }
         } else {
@@ -79,18 +88,45 @@ export const AuthProvider = ({ children }) => {
 
       if (data) {
         setProfile(data)
-      } else {
-        const authUser = (await supabase.auth.getUser())?.data?.user
-        setProfile({
-          id: userId,
-          full_name: authUser?.user_metadata?.full_name || authUser?.email?.split('@')[0] || 'Staff Member',
-          email: authUser?.email || '',
-          role: authUser?.user_metadata?.role || 'staff'
-        })
+        return
       }
+
+      // No profile row yet: ask the database to create one.
+      // The very first account becomes the owner; everyone after waits for approval.
+      const { data: created, error: rpcError } = await supabase.rpc('ensure_my_profile')
+      const createdRow = Array.isArray(created) ? created[0] : created
+      if (!rpcError && createdRow) {
+        setProfile(createdRow)
+        return
+      }
+
+      // Older databases without the roles migration: keep the previous behaviour.
+      const authUser = (await supabase.auth.getUser())?.data?.user
+      setProfile({
+        id: userId,
+        full_name: authUser?.user_metadata?.full_name || authUser?.email?.split('@')[0] || 'Staff Member',
+        email: authUser?.email || '',
+        role: authUser?.user_metadata?.role || 'staff'
+      })
     } catch (err) {
       console.error('[AuthContext] Profile fetch error:', err)
     }
+  }
+
+  const refreshProfile = async () => {
+    if (user?.id) await fetchProfile(user.id)
+  }
+
+  const requestPasswordReset = async (email) => {
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}/reset-password`
+    })
+    return { error }
+  }
+
+  const updatePassword = async (password) => {
+    const { error } = await supabase.auth.updateUser({ password })
+    return { error }
   }
 
   const signIn = async (email, password) => {
@@ -118,7 +154,7 @@ export const AuthProvider = ({ children }) => {
   }
 
   return (
-    <AuthContext.Provider value={{ user, profile, session, loading, signIn, login: signIn, signOut, logout: signOut }}>
+    <AuthContext.Provider value={{ user, profile, session, loading, signIn, login: signIn, signOut, logout: signOut, refreshProfile, requestPasswordReset, updatePassword, recoveryMode, setRecoveryMode }}>
       {children}
     </AuthContext.Provider>
   )

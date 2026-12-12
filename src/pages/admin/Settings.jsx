@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import React, { useState, useEffect } from 'react'
 import { PageHeader } from '@/components/ui/page-header'
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card'
@@ -245,6 +246,12 @@ export function Settings() {
                 Enable Public Gym Website Integration for <strong>{formData.name || 'this gym'}</strong>
               </label>
             </div>
+          </CardContent>
+          <CardContent className="pt-0">
+            <p className="text-xs text-muted-foreground">
+              When this is on, visitors who open your app's main address see your gym website with public plans, trainers on the website, opening hours and a join form. Form entries arrive in Enquiries.{' '}
+              <Link to="/website" className="font-medium text-primary hover:underline">Preview the website</Link>
+            </p>
           </CardContent>
           <CardFooter className="pt-3 border-t border-border/40 flex justify-end">
             <Button size="sm" type="submit" isLoading={saving} className="gap-1.5 shadow-md">

@@ -6,7 +6,6 @@ import { Badge } from '@/components/ui/badge'
 import { Dialog } from '@/components/ui/dialog'
 import { useToast } from '@/hooks/useToast'
 import { QRCodeSVG } from 'qrcode.react'
-import html2canvas from 'html2canvas'
 import {
   fetchMemberById,
   getOrGenerateMemberQrToken,
@@ -237,6 +236,7 @@ export function MemberDetails() {
         return
       }
 
+      const { default: html2canvas } = await import('html2canvas')
       const canvas = await html2canvas(passElement, {
         scale: 2,
         useCORS: true,

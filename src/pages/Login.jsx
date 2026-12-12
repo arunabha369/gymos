@@ -10,7 +10,7 @@ import { Dumbbell, Eye, EyeOff, Lock, Mail, ShieldCheck, ArrowRight, AlertCircle
 
 export function Login() {
   const navigate = useNavigate()
-  const { signIn } = useAuth()
+  const { signIn, requestPasswordReset } = useAuth()
   const { toast } = useToast()
 
   const [email, setEmail] = useState('')
@@ -18,6 +18,25 @@ export function Login() {
   const [showPassword, setShowPassword] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
+  const [mode, setMode] = useState('signin')
+  const [resetSent, setResetSent] = useState(false)
+
+  const handleReset = async (e) => {
+    e.preventDefault()
+    setErrorMessage('')
+    if (!email.trim()) {
+      setErrorMessage('Enter the email address you sign in with.')
+      return
+    }
+    setSubmitting(true)
+    const { error } = await requestPasswordReset(email.trim())
+    setSubmitting(false)
+    if (error) {
+      setErrorMessage(error.message || 'Could not send the reset email. Please try again.')
+      return
+    }
+    setResetSent(true)
+  }
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -105,6 +124,48 @@ export function Login() {
 
           {/* Login Card */}
           <Card className="border-border shadow-2xl bg-card">
+            {mode === 'forgot' ? (
+              <>
+            <CardHeader className="space-y-1 pb-4">
+              <CardTitle className="text-xl font-bold tracking-tight text-foreground">Reset your password</CardTitle>
+              <CardDescription className="text-xs text-muted-foreground">
+                We'll email you a link to choose a new password.
+              </CardDescription>
+            </CardHeader>
+            {resetSent ? (
+              <CardContent className="space-y-4">
+                <div className="flex items-start gap-2.5 p-3 rounded-lg border border-emerald-500/30 bg-emerald-500/10 text-emerald-300 text-xs">
+                  <Mail className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                  <span>If {email} has a GymOS account, a reset link is on its way. Check your inbox and spam folder.</span>
+                </div>
+                <Button type="button" variant="outline" className="w-full text-xs" onClick={() => setMode('signin')}>Back to sign in</Button>
+              </CardContent>
+            ) : (
+              <form onSubmit={handleReset}>
+                <CardContent className="space-y-4">
+                  {errorMessage && (
+                    <div className="flex items-center gap-2.5 p-3 rounded-lg border border-rose-500/30 bg-rose-500/10 text-rose-300 text-xs">
+                      <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+                      <span>{errorMessage}</span>
+                    </div>
+                  )}
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-medium text-foreground">Email Address</label>
+                    <div className="relative">
+                      <Mail className="absolute left-3 top-3 w-4 h-4 text-muted-foreground pointer-events-none" />
+                      <Input type="email" placeholder="admin@example.com" value={email} onChange={(e) => setEmail(e.target.value)} className="pl-9 h-10 text-xs" required autoFocus />
+                    </div>
+                  </div>
+                </CardContent>
+                <CardFooter className="flex flex-col space-y-3 pt-2">
+                  <Button type="submit" size="lg" isLoading={submitting} className="w-full text-xs font-semibold">Send reset link</Button>
+                  <button type="button" onClick={() => { setMode('signin'); setErrorMessage('') }} className="text-[11px] text-muted-foreground hover:text-foreground">Back to sign in</button>
+                </CardFooter>
+              </form>
+            )}
+              </>
+            ) : (
+              <>
             <CardHeader className="space-y-1 pb-4">
               <CardTitle className="text-xl font-bold tracking-tight text-foreground">Welcome back</CardTitle>
               <CardDescription className="text-xs text-muted-foreground">
@@ -145,6 +206,13 @@ export function Login() {
                 <div className="space-y-1.5">
                   <label className="text-xs font-medium text-foreground flex items-center justify-between">
                     <span>Password</span>
+                    <button
+                      type="button"
+                      onClick={() => { setMode('forgot'); setErrorMessage(''); setResetSent(false) }}
+                      className="text-[11px] font-medium text-primary hover:underline"
+                    >
+                      Forgot password?
+                    </button>
                   </label>
                   <div className="relative">
                     <Lock className="absolute left-3 top-3 w-4 h-4 text-muted-foreground pointer-events-none" />
@@ -187,6 +255,8 @@ export function Login() {
                 </div>
               </CardFooter>
             </form>
+              </>
+            )}
           </Card>
         </div>
       </div>

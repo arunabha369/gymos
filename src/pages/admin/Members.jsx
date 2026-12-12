@@ -1,6 +1,9 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { PageHeader } from '@/components/ui/page-header'
+import { downloadCsv, stamp } from '@/utils/csvExport'
+import { useAuth } from '@/hooks/useAuth'
+import { canSeeMoney } from '@/lib/access'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
@@ -23,7 +26,8 @@ import {
   ChevronLeft,
   ChevronRight,
   AlertTriangle,
-  QrCode
+  QrCode,
+  Download
 } from 'lucide-react'
 
 function MemberTableRowAvatar({ photoPath, name }) {
@@ -58,6 +62,7 @@ export function Members() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const { toast } = useToast()
+  const { profile } = useAuth()
 
   const [loading, setLoading] = useState(true)
   const [members, setMembers] = useState([])
@@ -100,6 +105,33 @@ export function Members() {
   useEffect(() => {
     loadMembers()
   }, [loadMembers])
+
+  const [exporting, setExporting] = useState(false)
+  const handleExport = async () => {
+    setExporting(true)
+    try {
+      const res = await fetchMembers({ search, status: statusFilter, page: 1, limit: 10000 })
+      const rows = res.members || []
+      if (rows.length === 0) {
+        toast.error('Nothing to export', 'No members match the current filters.')
+        return
+      }
+      downloadCsv(`members-${stamp()}`, rows, [
+        { label: 'Member code', value: (m) => m.member_code },
+        { label: 'Name', value: (m) => m.full_name },
+        { label: 'Phone', value: (m) => m.phone },
+        { label: 'Email', value: (m) => m.email },
+        { label: 'Gender', value: (m) => m.gender },
+        { label: 'Date of birth', value: (m) => m.dob },
+        { label: 'Emergency contact', value: (m) => m.emergency_contact },
+        { label: 'Status', value: (m) => m.status },
+        { label: 'Joined', value: (m) => m.joined_date }
+      ])
+      toast.success('Export ready', `${rows.length} members saved to a CSV file.`)
+    } finally {
+      setExporting(false)
+    }
+  }
 
   const handleCreateNew = () => {
     setSelectedMember(null)
@@ -239,10 +271,18 @@ export function Members() {
         title="Members Management"
         description="Manage your gym members and their membership status."
         actions={
-          <Button size="sm" onClick={handleCreateNew} className="gap-1.5 shadow-sm">
-            <Plus className="w-4 h-4" />
-            <span>Add Member</span>
-          </Button>
+          <div className="flex items-center gap-2">
+            {canSeeMoney(profile?.role) && (
+              <Button size="sm" variant="outline" onClick={handleExport} isLoading={exporting} className="gap-1.5">
+                <Download className="w-4 h-4" />
+                <span>Export CSV</span>
+              </Button>
+            )}
+            <Button size="sm" onClick={handleCreateNew} className="gap-1.5 shadow-sm">
+              <Plus className="w-4 h-4" />
+              <span>Add Member</span>
+            </Button>
+          </div>
         }
       />
 

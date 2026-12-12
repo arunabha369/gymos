@@ -6,6 +6,7 @@ import { fetchGymSettings } from '@/services/settingsService'
 import { getGymAssetPublicUrl } from '@/services/storageService'
 import { supabase } from '@/lib/supabase'
 import { cn } from '@/lib/utils'
+import { canAccess, canSeeMoney } from '@/lib/access'
 import { Dumbbell, LogOut, ShieldCheck } from 'lucide-react'
 
 export function Sidebar({ onItemClick }) {
@@ -24,6 +25,7 @@ export function Sidebar({ onItemClick }) {
       }
 
       // Fetch real count of new uncontacted enquiries from Supabase
+      if (!canSeeMoney(profile?.role)) return
       try {
         const { count, error } = await supabase
           .from('enquiries')
@@ -39,7 +41,7 @@ export function Sidebar({ onItemClick }) {
     }
 
     loadGymIdentityAndCounts()
-  }, [])
+  }, [profile?.role])
 
   const handleLogout = async () => {
     await logout()
@@ -73,7 +75,10 @@ export function Sidebar({ onItemClick }) {
 
       {/* Navigation Groups */}
       <div className="flex-1 overflow-y-auto px-3 py-4 space-y-6">
-        {NAVIGATION_ITEMS.map((group) => (
+        {NAVIGATION_ITEMS.map((group) => ({
+          ...group,
+          items: group.items.filter((item) => canAccess(profile?.role, item.path))
+        })).filter((group) => group.items.length > 0).map((group) => (
           <div key={group.group} className="space-y-1">
             <div className="px-3 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/70">
               {group.group}

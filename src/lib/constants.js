@@ -8,7 +8,8 @@ import {
   HelpCircle,
   BarChart3,
   Settings,
-  User
+  User,
+  UsersRound
 } from 'lucide-react'
 
 export const NAVIGATION_ITEMS = [
@@ -39,6 +40,7 @@ export const NAVIGATION_ITEMS = [
   {
     group: 'System',
     items: [
+      { name: 'Team & Roles', path: '/team', icon: UsersRound },
       { name: 'Settings', path: '/settings', icon: Settings },
       { name: 'Profile', path: '/profile', icon: User }
     ]

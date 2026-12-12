@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import { PageHeader } from '@/components/ui/page-header'
+import { downloadCsv, stamp, localDateTime } from '@/utils/csvExport'
 import { StatCard } from '@/components/ui/stat-card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -19,7 +20,8 @@ import {
   CheckCircle2,
   AlertCircle,
   Receipt,
-  FileText
+  FileText,
+  Download
 } from 'lucide-react'
 
 export function Payments() {
@@ -64,6 +66,27 @@ export function Payments() {
   useEffect(() => {
     loadPayments()
   }, [loadPayments])
+
+  const handleExport = () => {
+    if (payments.length === 0) {
+      toast.error('Nothing to export', 'No payments match the current filters.')
+      return
+    }
+    downloadCsv(`payments-${stamp()}`, payments, [
+      { label: 'Paid on', value: (p) => localDateTime(p.paid_at) },
+      { label: 'Receipt no.', value: (p) => p.receipt_number },
+      { label: 'Member code', value: (p) => p.members?.member_code },
+      { label: 'Member', value: (p) => p.members?.full_name },
+      { label: 'Phone', value: (p) => p.members?.phone },
+      { label: 'Plan', value: (p) => p.memberships?.membership_plans?.name },
+      { label: 'Amount (INR)', value: (p) => p.amount },
+      { label: 'Method', value: (p) => p.payment_method },
+      { label: 'Transaction ref', value: (p) => p.transaction_ref },
+      { label: 'Status', value: (p) => p.status },
+      { label: 'Notes', value: (p) => p.notes }
+    ])
+    toast.success('Export ready', `${payments.length} payments saved to a CSV file.`)
+  }
 
   const handleOpenRecordModal = (member = null) => {
     setTargetMemberForPayment(member)
@@ -322,10 +345,16 @@ export function Payments() {
         title="Payments & Financial Ledger"
         description="Contract subscription balances, payment receipts & financial timeline."
         actions={
-          <Button size="sm" onClick={() => handleOpenRecordModal(null)} className="gap-1.5 shadow-sm">
-            <Plus className="w-4 h-4" />
-            <span>Record Payment</span>
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button size="sm" variant="outline" onClick={handleExport} className="gap-1.5">
+              <Download className="w-4 h-4" />
+              <span>Export CSV</span>
+            </Button>
+            <Button size="sm" onClick={() => handleOpenRecordModal(null)} className="gap-1.5 shadow-sm">
+              <Plus className="w-4 h-4" />
+              <span>Record Payment</span>
+            </Button>
+          </div>
         }
       />
 

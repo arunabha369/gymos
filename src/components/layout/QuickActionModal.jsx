@@ -2,6 +2,9 @@ import React from 'react'
 import { Dialog } from '@/components/ui/dialog'
 import { UserPlus, CreditCard, CalendarCheck } from 'lucide-react'
 
+import { useAuth } from '@/hooks/useAuth'
+import { canSeeMoney } from '@/lib/access'
+
 export function QuickActionModal({
   isOpen,
   onClose,
@@ -9,6 +12,7 @@ export function QuickActionModal({
   onOpenRecordPayment,
   onOpenCheckIn
 }) {
+  const { profile } = useAuth()
   const handleAction = (actionType) => {
     onClose()
     if (actionType === 'addMember' && onOpenAddMember) {
@@ -49,6 +53,7 @@ export function QuickActionModal({
           <span className="text-[10px] text-muted-foreground mt-0.5">Record attendance entry</span>
         </button>
 
+        {canSeeMoney(profile?.role) && (
         <button
           type="button"
           onClick={() => handleAction('recordPayment')}
@@ -58,6 +63,7 @@ export function QuickActionModal({
           <span className="text-xs font-semibold text-foreground">Record Payment</span>
           <span className="text-[10px] text-muted-foreground mt-0.5">Record payment transaction</span>
         </button>
+        )}
       </div>
     </Dialog>
   )

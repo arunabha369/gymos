@@ -13,6 +13,7 @@ import { QuickCheckInModal } from '@/components/admin/attendance/QuickCheckInMod
 import { AssignMembershipModal } from '@/components/admin/memberships/AssignMembershipModal'
 import { RenewMembershipModal } from '@/components/admin/memberships/RenewMembershipModal'
 import { useAuth } from '@/hooks/useAuth'
+import { canSeeMoney } from '@/lib/access'
 import { useToast } from '@/hooks/useToast'
 import {
   fetchDashboardMetrics,
@@ -67,6 +68,7 @@ const CustomTooltip = ({ active, payload }) => {
 
 export function Dashboard() {
   const { profile } = useAuth()
+  const showMoney = canSeeMoney(profile?.role)
   const { toast } = useToast()
 
   const [loading, setLoading] = useState(true)
@@ -100,7 +102,6 @@ export function Dashboard() {
     setMetricsError(null)
     try {
       const liveMetrics = await fetchDashboardMetrics()
-      console.log('[Dashboard] Raw Supabase metrics response:', liveMetrics)
 
       if (!liveMetrics) {
         setMetricsError('Could not load dashboard metrics from database.')
@@ -215,10 +216,12 @@ export function Dashboard() {
               <UserPlus className="w-4 h-4" />
               <span>Add Member</span>
             </Button>
-            <Button size="sm" variant="secondary" onClick={() => setIsRecordPaymentOpen(true)} className="gap-1.5">
-              <CreditCard className="w-4 h-4" />
-              <span>Record Payment</span>
-            </Button>
+            {showMoney && (
+              <Button size="sm" variant="secondary" onClick={() => setIsRecordPaymentOpen(true)} className="gap-1.5">
+                <CreditCard className="w-4 h-4" />
+                <span>Record Payment</span>
+              </Button>
+            )}
             <Button size="sm" variant="outline" onClick={() => setIsCheckInOpen(true)} className="gap-1.5">
               <CalendarCheck className="w-4 h-4 text-emerald-400" />
               <span>Check In</span>
@@ -260,6 +263,8 @@ export function Dashboard() {
             subtext="Recorded check-ins today"
             icon={CalendarCheck}
           />
+          {showMoney && (
+            <>
           <StatCard
             title="Monthly Revenue"
             value={formatCurrency(metrics?.monthlyRevenue || 0)}
@@ -272,6 +277,8 @@ export function Dashboard() {
             subtext="Outstanding member dues"
             icon={AlertCircle}
           />
+            </>
+          )}
           <StatCard
             title="New Members"
             value={metrics?.newMembers || 0}

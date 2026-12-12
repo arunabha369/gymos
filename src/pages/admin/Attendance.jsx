@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import { PageHeader } from '@/components/ui/page-header'
+import { downloadCsv, stamp, localDateTime } from '@/utils/csvExport'
 import { StatCard } from '@/components/ui/stat-card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -28,7 +29,8 @@ import {
   Flame,
   UserCheck,
   QrCode,
-  Calendar
+  Calendar,
+  Download
 } from 'lucide-react'
 
 export function Attendance() {
@@ -75,6 +77,24 @@ export function Attendance() {
   useEffect(() => {
     loadAttendance()
   }, [loadAttendance])
+
+  const handleExport = () => {
+    if (logs.length === 0) {
+      toast.error('Nothing to export', 'No check-ins in the selected period.')
+      return
+    }
+    downloadCsv(`attendance-${dateRange}-${stamp()}`, logs, [
+      { label: 'Member code', value: (l) => l.members?.member_code },
+      { label: 'Member', value: (l) => l.members?.full_name },
+      { label: 'Phone', value: (l) => l.members?.phone },
+      { label: 'Checked in', value: (l) => localDateTime(l.check_in_time) },
+      { label: 'Checked out', value: (l) => localDateTime(l.check_out_time) },
+      { label: 'Minutes', value: (l) => l.check_out_time ? Math.round((new Date(l.check_out_time) - new Date(l.check_in_time)) / 60000) : '' },
+      { label: 'Method', value: (l) => l.access_method },
+      { label: 'Recorded by', value: (l) => l.recorded_by }
+    ])
+    toast.success('Export ready', `${logs.length} check-ins saved to a CSV file.`)
+  }
 
   const handleCheckOut = async (logId, memberName) => {
     try {
@@ -221,7 +241,11 @@ export function Attendance() {
         title="Attendance Dashboard"
         description="Monitor gym occupancy, track member attendance, and manage check-ins effortlessly."
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <Button size="lg" variant="outline" onClick={handleExport} className="gap-2 text-sm">
+              <Download className="w-5 h-5" />
+              <span>Export</span>
+            </Button>
             <Button
               size="lg"
               variant="outline"

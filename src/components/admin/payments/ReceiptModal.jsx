@@ -4,8 +4,6 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { formatCurrency, formatDate } from '@/lib/utils'
 import { Printer, Download, X, ShieldCheck, Dumbbell, FileText, CheckCircle2 } from 'lucide-react'
-import html2canvas from 'html2canvas'
-import { jsPDF } from 'jspdf'
 import { fetchGymSettings, getCurrentStaffName } from '@/services/settingsService'
 import { getGymAssetPublicUrl, getMemberPhotoSignedUrl } from '@/services/storageService'
 
@@ -125,6 +123,8 @@ export function ReceiptModal({ isOpen, onClose, payment = null }) {
       const captureHeight = tempContainer.offsetHeight || tempContainer.scrollHeight
 
       // 3. Capture canvas from top-left origin (0,0) with exact clone dimensions
+      // Loaded only when a receipt is downloaded, to keep the app quick to open
+      const { default: html2canvas } = await import('html2canvas')
       const canvas = await html2canvas(tempContainer, {
         scale: 2,
         useCORS: true,
@@ -157,6 +157,7 @@ export function ReceiptModal({ isOpen, onClose, payment = null }) {
       const xOffset = (pdfPageWidth - pdfUsableWidth) / 2 // (210 - 190) / 2 = 10mm
       const yOffset = 10 // mm top margin
 
+      const { jsPDF } = await import('jspdf')
       const pdf = new jsPDF({
         orientation: 'portrait',
         unit: 'mm',
