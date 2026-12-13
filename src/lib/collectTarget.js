@@ -82,3 +82,10 @@ export function collectTargetFromDuesRow(row) {
     instalmentId: row.instalment_id || null
   }
 }
+
+// A specific instalment never spills onto its siblings. Split mode uses the full term.
+export function paymentLimit(contractBalance, selectedInstalment) {
+  return selectedInstalment
+    ? Math.min(Number(contractBalance), Number(selectedInstalment.remaining))
+    : Number(contractBalance)
+}

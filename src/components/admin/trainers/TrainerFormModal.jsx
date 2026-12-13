@@ -232,7 +232,7 @@ export function TrainerFormModal({ isOpen, onClose, trainer = null, onSuccess })
     >
       <form onSubmit={handleSubmit} className="space-y-4 pt-1">
         {/* TAB NAVIGATION HEADER */}
-        <div className="flex items-center gap-1 border-b border-border/40 pb-2 overflow-x-auto">
+        <div className="flex flex-wrap items-center gap-1 border-b border-border/40 pb-2">
           <button
             type="button"
             onClick={() => setActiveTab('profile')}
@@ -559,9 +559,9 @@ export function TrainerFormModal({ isOpen, onClose, trainer = null, onSuccess })
                         </div>
 
                         {dayData.is_available && (
-                          <div className="flex flex-wrap items-center gap-3 text-xs">
+                          <div className="flex min-w-0 max-w-full flex-wrap items-center gap-3 text-xs">
                             {/* Working Hours */}
-                            <div className="flex items-center gap-1.5 bg-muted/30 p-1 rounded-lg border border-border/40">
+                            <div className="flex flex-wrap items-center gap-1.5 bg-muted/30 p-1 rounded-lg border border-border/40">
                               <span className="text-[10px] text-muted-foreground font-semibold uppercase px-1">Shift:</span>
                               <input
                                 type="time"
@@ -579,7 +579,7 @@ export function TrainerFormModal({ isOpen, onClose, trainer = null, onSuccess })
                             </div>
 
                             {/* Break Toggle & Hours */}
-                            <div className="flex items-center gap-2">
+                            <div className="flex flex-wrap items-center gap-2">
                               <label className="flex items-center gap-1.5 text-[11px] text-muted-foreground cursor-pointer">
                                 <input
                                   type="checkbox"
@@ -591,7 +591,7 @@ export function TrainerFormModal({ isOpen, onClose, trainer = null, onSuccess })
                               </label>
 
                               {dayData.has_break && (
-                                <div className="flex items-center gap-1 bg-amber-500/10 p-1 rounded-lg border border-amber-500/20 text-amber-300 text-xs">
+                                <div className="flex flex-wrap items-center gap-1 bg-amber-500/10 p-1 rounded-lg border border-amber-500/20 text-amber-300 text-xs">
                                   <span className="text-[9px] uppercase font-bold px-1">Break:</span>
                                   <input
                                     type="time"

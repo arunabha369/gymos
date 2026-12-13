@@ -1,3 +1,4 @@
+import { paymentLimit } from '@/lib/collectTarget'
 import React, { useState, useEffect } from 'react'
 import { Dialog } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -15,7 +16,7 @@ import { toPaise } from '@/lib/money'
 import { formatCurrency, formatDate } from '@/lib/utils'
 import { ReceiptModal } from '@/components/admin/payments/ReceiptModal'
 import { pickMembership, pickInstalment, checkCollectRequest, collectPayloadTarget, choiceClearsError, COLLECT_TARGET_ERRORS } from '@/lib/collectTarget'
-import { DollarSign, Receipt, CreditCard, ShieldCheck, CheckCircle2, AlertCircle, Printer, Eye } from 'lucide-react'
+import { IndianRupee, Receipt, CreditCard, ShieldCheck, CheckCircle2, AlertCircle, Eye } from 'lucide-react'
 
 export function RecordPaymentModal({
   isOpen,
@@ -85,11 +86,13 @@ export function RecordPaymentModal({
 
   // 2. Load membership contracts for selected member
   useEffect(() => {
+    let current = true
     async function loadContracts() {
       if (!isOpen || !selectedMemberId) return
       try {
         const res = await fetchMemberships({ memberId: selectedMemberId, status: 'all' })
         const list = Array.isArray(res) ? res : res?.memberships || []
+        if (!current) return
         setContractsList(list)
 
         const pick = pickMembership(requestedMembershipId, list)
@@ -97,12 +100,14 @@ export function RecordPaymentModal({
         setSelectedMembershipId(pick.id)
         if (pick.error) setTargetError(pick.error)
       } catch (err) {
+        if (!current) return
         console.error('[RecordPaymentModal] Error loading contracts list:', err)
         setContractsList([])
       }
     }
 
     loadContracts()
+    return () => { current = false }
   }, [isOpen, selectedMemberId, requestedMembershipId])
 
   // 3. Balance of the selected membership, as the database sees it
@@ -113,19 +118,24 @@ export function RecordPaymentModal({
   const selectedMemberObj = member || safeMembersList.find((m) => m.id === selectedMemberId) || null
 
   const [summary, setSummary] = useState(null)
+  const [paymentError, setPaymentError] = useState(null)
   const [summaryError, setSummaryError] = useState('')
   const [selectedInstalmentId, setSelectedInstalmentId] = useState('')
   const [requestKey, setRequestKey] = useState(() => newRequestKey('pay'))
 
   useEffect(() => {
+    let current = true
     async function loadSummary() {
+      setPaymentError(null)
       setSummary(null)
       setSummaryError('')
+      setAmountPaidNow('')
       setSelectedInstalmentId('')
       if (!isOpen || !selectedMembershipId) return
       setRequestKey(newRequestKey('pay'))
       try {
         const s = await fetchMembershipFinancialSummary(selectedMembershipId)
+        if (!current) return
         setSummary(s)
         // A requested instalment only applies to the membership it was requested with
         const wanted = selectedMembershipId === requestedMembershipId ? requestedInstalmentId : null
@@ -135,35 +145,41 @@ export function RecordPaymentModal({
         setAmountPaidNow(pick.amount)
         if (pick.error) setTargetError(pick.error)
       } catch (err) {
-        setSummaryError(err.message || 'Could not load the balance.')
+        if (current) setSummaryError(err.message || 'Could not load the balance.')
       }
     }
     loadSummary()
+    return () => { current = false }
   }, [isOpen, selectedMembershipId, requestedMembershipId, requestedInstalmentId])
 
   const priceAfterDiscount = Number(summary?.contractAmount || 0)
   const planActualPrice = Number(summary?.planPrice || priceAfterDiscount)
   const previouslyPaid = Number(summary?.totalPaid || 0)
-  const maxAllowedPayment = Number(summary?.outstandingDue || 0)
+  const contractBalance = Number(summary?.outstandingDue || 0)
   const openInstalments = (summary?.instalments || []).filter((i) => Number(i.remaining) > 0)
   const selectedInstalment = openInstalments.find((i) => i.id === selectedInstalmentId) || null
 
+  const maxAllowedPayment = paymentLimit(contractBalance, selectedInstalment)
   let amountPaise = 0
   let amountValid = true
   try { amountPaise = toPaise(amountPaidNow) } catch { amountValid = false }
   const numericAmountPaidNow = Math.max(0, amountPaise) / 100
   const totalPaidAfter = (toPaise(previouslyPaid) + Math.max(0, amountPaise)) / 100
-  const remainingDue = Math.max(0, toPaise(maxAllowedPayment) - Math.max(0, amountPaise)) / 100
+  const remainingDue = Math.max(0, toPaise(contractBalance) - Math.max(0, amountPaise)) / 100
+  const instalmentAfter = Math.max(0, toPaise(maxAllowedPayment) - Math.max(0, amountPaise)) / 100
+  const invalidSelection = !summary || summary.membershipId !== selectedMembershipId ||
+    !selectedContract || selectedContract.member_id !== selectedMemberId ||
+    (!!selectedInstalmentId && !selectedInstalment)
   const isComplimentary = summary?.financialState === 'complimentary'
-  const isAlreadyFullyPaid = !!summary && maxAllowedPayment <= 0
-  const isOverpaid = amountPaise > toPaise(maxAllowedPayment) && maxAllowedPayment > 0
+  const isAlreadyFullyPaid = !!summary && contractBalance <= 0
+  const isOverpaid = !invalidSelection && amountPaise > toPaise(maxAllowedPayment)
   const needsReview = !!summary && (!summary.hasSchedule || summary.confirmationState !== 'confirmed')
 
   const derivedStatus = remainingDue === 0 ? 'completed' : 'partial'
 
   const handleSubmit = async (e) => {
     e.preventDefault()
-    if (loading) return
+    if (loading || invalidSelection) return
 
     if (isAlreadyFullyPaid) {
       onClose()
@@ -195,6 +211,7 @@ export function RecordPaymentModal({
       return
     }
 
+    setPaymentError(null)
     setLoading(true)
     try {
       // The same request key is reused if this is pressed again after a network error,
@@ -210,18 +227,13 @@ export function RecordPaymentModal({
         paid_on: paymentDate
       })
 
-      toast.success(
-        newPayment.replayed ? 'Already saved' : 'Payment saved',
-        `Receipt ${newPayment.receipt_number} for ${selectedMemberObj?.full_name || 'the member'}.`
-      )
-
       if (onSuccess) onSuccess()
 
       setCreatedPayment(newPayment)
       setIsSuccessStep(true)
     } catch (err) {
       console.error('[RecordPaymentModal] Submit error:', err)
-      toast.error('Payment not saved', err.message || 'Nothing was saved. Try again.')
+      setPaymentError(err.message || 'Could not confirm this payment. Check receipts before retrying.')
       if (err.code === 'STALE_BALANCE' || err.code === 'AMOUNT_EXCEEDS_BALANCE' || err.code === 'NOTHING_DUE') {
         try { setSummary(await fetchMembershipFinancialSummary(selectedMembershipId)) } catch { /* shown above */ }
         setRequestKey(newRequestKey('pay'))
@@ -232,6 +244,7 @@ export function RecordPaymentModal({
   }
 
   const handleCloseAll = () => {
+    if (loading) return
     setIsSuccessStep(false)
     setCreatedPayment(null)
     setTargetError(null)
@@ -242,9 +255,9 @@ export function RecordPaymentModal({
     <>
       <Dialog
         isOpen={isOpen}
-        onClose={handleCloseAll}
-        title={isSuccessStep ? 'Payment Successful' : 'Collect & Record Payment'}
-        description={isSuccessStep ? 'Official payment transaction recorded in ledger' : 'Receive installment payment & update contract balance'}
+        onClose={isReceiptOpen ? () => {} : handleCloseAll}
+        title={isSuccessStep ? 'Payment receipt ready' : 'Collect payment'}
+        description={isSuccessStep ? 'The payment is saved in your ledger.' : 'Check the member and amount before saving.'}
         maxWidth="max-w-xl"
       >
         {isSuccessStep && createdPayment ? (
@@ -254,21 +267,21 @@ export function RecordPaymentModal({
               <div className="w-12 h-12 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center mx-auto">
                 <CheckCircle2 className="w-7 h-7" />
               </div>
-              <h3 className="text-base font-bold text-foreground">Payment Successful!</h3>
+              <h3 role="status" className="text-base font-bold text-foreground">{createdPayment.replayed ? 'Already recorded' : 'Payment recorded'}</h3>
               <p className="text-xs text-muted-foreground">
-                Payment recorded for <strong className="text-foreground">{selectedMemberObj?.full_name}</strong> ({selectedMemberObj?.member_code}).
+                <strong className="text-foreground">{selectedMemberObj?.full_name}</strong> ({selectedMemberObj?.member_code}).
               </p>
             </div>
 
             <div className="p-4 rounded-xl border border-border bg-card space-y-2.5 text-xs">
-              <div className="flex items-center justify-between border-b border-border/40 pb-2 font-mono">
+              <div className="flex flex-wrap gap-x-2 items-center justify-between border-b border-border/40 pb-2 font-mono">
                 <span className="text-muted-foreground">Receipt Number</span>
                 <span className="font-bold text-primary">{createdPayment.receipt_number}</span>
               </div>
 
-              <div className="grid grid-cols-3 gap-2 text-center pt-1">
+              <div className="balance-summary grid grid-cols-3 gap-2 text-center pt-1">
                 <div className="p-2 rounded-lg bg-muted/20 border border-border/40">
-                  <span className="text-[10px] text-muted-foreground uppercase block font-semibold">Paid Today</span>
+                  <span className="text-[10px] text-muted-foreground uppercase block font-semibold">Paid now</span>
                   <span className="font-extrabold text-emerald-400 text-sm">{formatCurrency(createdPayment.amount)}</span>
                 </div>
                 <div className="p-2 rounded-lg bg-muted/20 border border-border/40">
@@ -284,7 +297,7 @@ export function RecordPaymentModal({
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-border/40">
+            <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-border/40">
               <Button
                 variant="outline"
                 size="sm"
@@ -295,16 +308,6 @@ export function RecordPaymentModal({
                 <span>View Receipt</span>
               </Button>
 
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => setIsReceiptOpen(true)}
-                className="gap-1.5 text-xs"
-              >
-                <Printer className="w-4 h-4" />
-                <span>Print Receipt</span>
-              </Button>
-
               <Button size="sm" onClick={handleCloseAll} className="gap-1.5 text-xs">
                 <span>Done</span>
               </Button>
@@ -312,7 +315,7 @@ export function RecordPaymentModal({
           </div>
         ) : (
           /* PAYMENT ENTRY FORM */
-          <form onSubmit={handleSubmit} className="space-y-4 pt-1 max-h-[82vh] overflow-y-auto pr-1">
+          <form onSubmit={handleSubmit} className="space-y-4 pt-1">
             {/* Member & Contract Selectors */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1">
@@ -334,7 +337,13 @@ export function RecordPaymentModal({
               </div>
 
               <div className="space-y-1">
-                <label className="text-xs font-medium text-foreground">Target Subscription Contract *</label>
+                <label className="text-xs font-medium text-foreground">Membership *</label>
+                {membershipLocked && selectedContract ? (
+                  <div className="p-2 rounded-lg border border-border bg-muted/20 text-xs">
+                    <strong>{selectedContract.membership_plans?.name}</strong>
+                    <p className="mt-1 text-muted-foreground">{formatDate(selectedContract.start_date)} – {formatDate(selectedContract.end_date)}</p>
+                  </div>
+                ) : (
                 <Select
                   value={selectedMembershipId}
                   onChange={(e) => {
@@ -351,6 +360,7 @@ export function RecordPaymentModal({
                     </option>
                   ))}
                 </Select>
+                )}
               </div>
             </div>
 
@@ -381,16 +391,16 @@ export function RecordPaymentModal({
                 <div className="flex items-center justify-between border-b border-border/40 pb-2">
                   <span className="font-bold text-foreground flex items-center gap-1.5">
                     <Receipt className="w-4 h-4 text-primary" />
-                    Membership Contract Ledger
+                    Membership balance
                   </span>
                   <Badge variant={isAlreadyFullyPaid ? 'emerald' : 'amber'} className="text-[10px] uppercase font-bold">
                     {isComplimentary ? 'Complimentary' : isAlreadyFullyPaid ? 'Fully Paid' : previouslyPaid > 0 ? 'Partly Paid' : 'Unpaid'}
                   </Badge>
                 </div>
 
-                <div className="grid grid-cols-3 gap-2 text-center pt-1">
+                <div className="balance-summary grid grid-cols-3 gap-2 text-center pt-1">
                   <div className="p-2 rounded-lg bg-muted/30 border border-border/40">
-                    <span className="text-[10px] text-muted-foreground uppercase block font-semibold">Contract Amount</span>
+                    <span className="text-[10px] text-muted-foreground uppercase block font-semibold">Agreed</span>
                     <span className="font-bold text-foreground text-sm">{formatCurrency(priceAfterDiscount)}</span>
                   </div>
                   <div className="p-2 rounded-lg bg-muted/30 border border-border/40">
@@ -398,9 +408,9 @@ export function RecordPaymentModal({
                     <span className="font-bold text-emerald-400 text-sm">{formatCurrency(previouslyPaid)}</span>
                   </div>
                   <div className="p-2 rounded-lg bg-muted/30 border border-border/40">
-                    <span className="text-[10px] text-muted-foreground uppercase block font-semibold">Outstanding</span>
-                    <span className={`font-bold text-sm ${maxAllowedPayment > 0 ? 'text-amber-400' : 'text-emerald-400'}`}>
-                      {formatCurrency(maxAllowedPayment)}
+                    <span className="text-[10px] text-muted-foreground uppercase block font-semibold">Balance</span>
+                    <span className={`font-bold text-sm ${contractBalance > 0 ? 'text-amber-400' : 'text-emerald-400'}`}>
+                      {formatCurrency(contractBalance)}
                     </span>
                   </div>
                 </div>
@@ -408,7 +418,11 @@ export function RecordPaymentModal({
             )}
 
             {/* FULLY PAID COMPACT NOTICE VS PAYMENT INPUTS */}
-            {isAlreadyFullyPaid ? (
+            {invalidSelection && !summary ? (
+              selectedMembershipId && !summaryError
+                ? <p role="status" className="text-sm py-3 text-muted-foreground">Checking the membership balance…</p>
+                : null
+            ) : isAlreadyFullyPaid ? (
               <div className="p-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-300 flex items-center gap-3">
                 <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
                 <div className="space-y-0.5 text-xs">
@@ -427,8 +441,8 @@ export function RecordPaymentModal({
                   <div className="p-3 rounded-xl border border-rose-500/40 bg-rose-500/10 text-rose-300 text-xs flex items-center gap-2.5">
                     <AlertCircle className="w-5 h-5 text-rose-400 shrink-0" />
                     <div>
-                      <span className="font-bold block">Payment cannot exceed the outstanding balance.</span>
-                      <span>Outstanding Balance: <strong>{formatCurrency(maxAllowedPayment)}</strong></span>
+                      <span className="font-bold block">Payment exceeds the {selectedInstalment ? 'selected instalment' : 'contract balance'}.</span>
+                      <span>Maximum payment <strong>{formatCurrency(maxAllowedPayment)}</strong></span>
                     </div>
                   </div>
                 )}
@@ -477,9 +491,12 @@ export function RecordPaymentModal({
                     <Input
                       type="number"
                       min="0.01"
+                      max={maxAllowedPayment}
                       step="0.01"
                       inputMode="decimal"
-                      placeholder="Amount Paying"
+                      disabled={invalidSelection || loading}
+                      aria-label="Amount paying in rupees"
+                      placeholder="Amount paying"
                       value={amountPaidNow}
                       onChange={(e) => setAmountPaidNow(e.target.value)}
                       required
@@ -498,9 +515,14 @@ export function RecordPaymentModal({
                   </div>
                 </div>
 
-                {/* Live Remaining Balance Calculation Footer Bar */}
+                {selectedInstalment && !isOverpaid && amountValid && (
+                  <div className="flex items-center justify-between gap-2 text-sm font-semibold" aria-live="polite">
+                    <span>Instalment {selectedInstalment.ordinal} left</span>
+                    <span className="text-primary">{formatCurrency(instalmentAfter)}</span>
+                  </div>
+                )}
                 <div className="p-2.5 rounded-lg border border-border bg-muted/20 flex items-center justify-between text-xs font-semibold">
-                  <span className="text-muted-foreground">Remaining After Pay:</span>
+                  <span className="text-muted-foreground">Membership balance after payment</span>
                   <span className={`font-mono text-sm font-bold ${remainingDue === 0 ? 'text-emerald-400' : 'text-amber-400'}`}>
                     {formatCurrency(remainingDue)}
                   </span>
@@ -544,18 +566,23 @@ export function RecordPaymentModal({
               </>
             )}
 
+            {paymentError && <p role="alert" className="text-xs text-rose-500">{paymentError}</p>}
             <div className="flex items-center justify-end gap-2 pt-3 border-t border-border/40 mt-4">
               <Button variant="outline" size="sm" type="button" onClick={handleCloseAll} disabled={loading}>
                 Cancel
               </Button>
-              {isAlreadyFullyPaid ? (
+              {invalidSelection && !summary ? (
+              selectedMembershipId && !summaryError
+                ? <p role="status" className="text-sm py-3 text-muted-foreground">Checking the membership balance…</p>
+                : null
+            ) : isAlreadyFullyPaid ? (
                 <Button variant="outline" size="sm" type="button" onClick={handleCloseAll} className="gap-1.5 border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/10">
                   <CheckCircle2 className="w-4 h-4" />
                   <span>Fully Paid (Close)</span>
                 </Button>
               ) : (
-                <Button size="sm" type="submit" isLoading={loading} disabled={loading || isOverpaid || !summary || !!targetError} className="gap-1.5">
-                  <DollarSign className="w-4 h-4" />
+                <Button size="sm" type="submit" isLoading={loading} disabled={loading || !amountValid || amountPaise <= 0 || isOverpaid || invalidSelection || !!targetError} className="gap-1.5">
+                  <IndianRupee className="w-4 h-4" />
                   <span>{loading ? 'Recording Payment...' : 'Record Payment'}</span>
                 </Button>
               )}

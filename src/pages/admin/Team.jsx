@@ -99,10 +99,10 @@ export function Team() {
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <span className="truncate text-sm font-semibold text-foreground">{person.full_name || person.email}</span>
+              <span className="[overflow-wrap:anywhere] text-sm font-semibold text-foreground">{person.full_name || person.email}</span>
               {isMe && <Badge variant="muted" className="text-[10px]">You</Badge>}
             </div>
-            <div className="truncate text-xs text-muted-foreground">{person.email} · joined {formatDate(person.created_at)}</div>
+            <div className="[overflow-wrap:anywhere] text-xs text-muted-foreground">{person.email} · joined {formatDate(person.created_at)}</div>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">

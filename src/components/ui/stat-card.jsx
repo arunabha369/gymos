@@ -23,10 +23,10 @@ export function StatCard({
     >
       <CardContent className="p-4 sm:p-5 flex flex-col justify-between h-full">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider truncate">{title}</span>
+          <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide break-words">{title}</span>
           {Icon && (
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-all">
-              <Icon className="h-4 h-4" />
+              <Icon className="w-4 h-4" />
             </div>
           )}
         </div>
@@ -46,7 +46,7 @@ export function StatCard({
           )}
         </div>
 
-        {subtext && <p className="mt-1.5 text-xs text-muted-foreground truncate">{subtext}</p>}
+        {subtext && <p className="mt-1.5 text-xs text-muted-foreground break-words">{subtext}</p>}
       </CardContent>
     </Card>
   )

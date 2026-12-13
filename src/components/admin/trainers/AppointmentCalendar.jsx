@@ -180,9 +180,9 @@ export function AppointmentCalendar({
   return (
     <div className="space-y-4">
       {/* TOP CONTROL BAR: VIEWS, NAVIGATION & FILTERS */}
-      <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 bg-card p-3 rounded-xl border border-border">
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-card p-3 rounded-xl border border-border">
         {/* VIEW MODE TABS */}
-        <div className="flex items-center gap-1 bg-muted/40 p-1 rounded-lg border border-border/40 shrink-0">
+        <div className="flex flex-wrap items-center gap-1 bg-muted/40 p-1 rounded-lg border border-border/40 shrink-0">
           {['day', 'week', 'month', 'list'].map((mode) => (
             <button
               key={mode}
@@ -200,7 +200,7 @@ export function AppointmentCalendar({
         </div>
 
         {/* DATE NAVIGATOR */}
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap min-w-0 items-center gap-2">
           <Button variant="outline" size="sm" onClick={handlePrev} className="h-8 px-2">
             <ChevronLeft className="w-4 h-4" />
           </Button>
@@ -223,7 +223,7 @@ export function AppointmentCalendar({
           <Select
             value={selectedTrainerId}
             onChange={(e) => setSelectedTrainerId(e.target.value)}
-            className="w-36 text-xs h-8"
+            className="w-full sm:w-48 text-xs h-8"
           >
             <option value="all">All Trainers</option>
             {trainers.map((t) => (
@@ -234,7 +234,7 @@ export function AppointmentCalendar({
           <Select
             value={selectedType}
             onChange={(e) => setSelectedType(e.target.value)}
-            className="w-40 text-xs h-8"
+            className="w-full sm:w-48 text-xs h-8"
           >
             <option value="all">All Session Types</option>
             <option value="personal_training">Personal Training</option>
@@ -246,7 +246,7 @@ export function AppointmentCalendar({
           <Select
             value={selectedStatus}
             onChange={(e) => setSelectedStatus(e.target.value)}
-            className="w-32 text-xs h-8"
+            className="w-full sm:w-40 text-xs h-8"
           >
             <option value="all">All Statuses</option>
             <option value="scheduled">Scheduled</option>
@@ -285,14 +285,14 @@ export function AppointmentCalendar({
                     onClick={() => onSelectAppointment(appt)}
                     className="p-3.5 rounded-xl border border-border/60 bg-card hover:border-primary/50 transition-all cursor-pointer flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 shadow-xs"
                   >
-                    <div className="flex items-center gap-3">
+                    <div className="flex flex-wrap min-w-0 items-center gap-3">
                       <div className="p-2.5 rounded-lg bg-primary/10 text-primary font-bold text-xs shrink-0 flex items-center gap-1 border border-primary/20">
                         <Clock className="w-3.5 h-3.5" />
                         <span>{formatTimeAmPm(appt.start_time)} — {formatTimeAmPm(appt.end_time)}</span>
                       </div>
 
                       <div className="flex flex-col">
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap min-w-0 items-center gap-2">
                           <span className="font-bold text-sm text-foreground">{appt.members?.full_name || 'Member'}</span>
                           <span className="text-xs text-muted-foreground">({appt.type?.replace('_', ' ')})</span>
                         </div>
@@ -319,7 +319,7 @@ export function AppointmentCalendar({
 
       {/* 2. WEEK VIEW */}
       {viewMode === 'week' && (
-        <div className="grid grid-cols-1 md:grid-cols-7 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 2xl:grid-cols-7 gap-3">
           {weekDays.map((dayDate) => {
             const dayKey = getLocalDateString(dayDate)
             const dayName = dayDate.toLocaleString('default', { weekday: 'short' })
@@ -402,7 +402,7 @@ export function AppointmentCalendar({
                 return (
                   <div
                     key={idx}
-                    className={`min-h-[70px] p-1.5 rounded-lg border flex flex-col justify-between transition-all ${
+                    className={`min-h-[56px] sm:min-h-[70px] p-0.5 sm:p-1.5 rounded-lg border flex flex-col justify-between transition-all ${
                       isCurrentMonth ? 'border-border/60 bg-card' : 'border-border/20 bg-muted/10 opacity-40'
                     }`}
                   >
@@ -417,10 +417,10 @@ export function AppointmentCalendar({
                         }}
                         className="p-1 rounded bg-primary/20 text-primary font-bold text-[10px] hover:bg-primary/30 transition-colors text-center"
                       >
-                        {dayAppts.length} Session{dayAppts.length > 1 ? 's' : ''}
+                        {dayAppts.length}<span className="sr-only sm:not-sr-only"> {dayAppts.length === 1 ? 'session' : 'sessions'}</span>
                       </button>
                     ) : (
-                      <span className="text-[9px] text-muted-foreground/40 italic">No sessions</span>
+                      <span className="hidden sm:inline text-[10px] text-muted-foreground">No sessions</span>
                     )}
                   </div>
                 )

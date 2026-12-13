@@ -9,6 +9,7 @@ export function DataTable({
   isLoading = false,
   emptyTitle = 'No records found',
   emptyDescription = 'Try adjusting your search or filter parameters.',
+  mobileCards = true,
   onRowClick
 }) {
   if (isLoading) {
@@ -27,7 +28,7 @@ export function DataTable({
   }
 
   return (
-    <Table>
+    <Table className={mobileCards ? 'stacked-table' : undefined}>
       <TableHeader>
         <TableRow>
           {columns.map((col, index) => (
@@ -40,12 +41,12 @@ export function DataTable({
       <TableBody>
         {data.map((row, rowIndex) => (
           <TableRow
-            key={row.id || rowIndex}
+            key={row.id || row.instalment_id || row.membership_id || rowIndex}
             onClick={() => onRowClick && onRowClick(row)}
             className={onRowClick ? 'cursor-pointer' : ''}
           >
             {columns.map((col, colIndex) => (
-              <TableCell key={col.key || colIndex} className={col.cellClassName}>
+              <TableCell data-label={mobileCards && typeof col.header === 'string' ? col.header : undefined} data-field={mobileCards ? col.accessorKey : undefined} key={col.key || colIndex} className={col.cellClassName}>
                 {col.render ? col.render(row) : row[col.accessorKey]}
               </TableCell>
             ))}

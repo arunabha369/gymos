@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
+import { renewalScope } from '@/lib/reporting'
 import { useSearchParams } from 'react-router-dom'
 import { PageHeader } from '@/components/ui/page-header'
 import { StatCard } from '@/components/ui/stat-card'
@@ -11,7 +12,8 @@ import { RecordPaymentModal } from '@/components/admin/payments/RecordPaymentMod
 import { collectTargetFromDuesRow } from '@/lib/collectTarget'
 import { RenewMembershipModal } from '@/components/admin/memberships/RenewMembershipModal'
 import { ReminderPreviewDialog } from '@/components/admin/followups/ReminderPreviewDialog'
-import { listDues, duesSummary, listRenewals } from '@/services/financeService'
+import { fetchPendingDues } from '@/services/paymentService'
+import { duesSummary, listRenewals } from '@/services/financeService'
 import { formatCurrency, formatDate } from '@/lib/utils'
 import { BUCKET_LABELS, HOLD_LABELS, financeErrorMessage } from '@/lib/finance'
 import { AlertCircle, Clock, PhoneCall, RefreshCw, Search, CalendarClock } from 'lucide-react'
@@ -23,9 +25,18 @@ const BUCKET_BADGE = { overdue: 'rose', due_today: 'amber', future: 'sky', undat
  * renewal. Every number here comes from the database; nothing is sent automatically.
  */
 export function FollowUps() {
-  const [searchParams] = useSearchParams()
-  const [tab, setTab] = useState(() => (['dues', 'followup', 'renewals'].includes(searchParams.get('tab')) ? searchParams.get('tab') : 'dues'))
+  const [params, setParams] = useSearchParams()
+  const tab = ['dues', 'followup', 'renewals'].includes(params.get('tab')) ? params.get('tab') : 'dues'
+  const scope = ['expiring', 'lapsed'].includes(params.get('scope')) ? params.get('scope') : 'all'
   const [search, setSearch] = useState('')
+  const request = useRef(0)
+  const setTab = (id, filter = scope) => {
+    const next = new URLSearchParams(params)
+    next.set('tab', id)
+    if (id === 'renewals') next.set('scope', filter)
+    else next.delete('scope')
+    setParams(next)
+  }
   const [dueRows, setDueRows] = useState([])
   const [followupRows, setFollowupRows] = useState([])
   const [renewalRows, setRenewalRows] = useState([])
@@ -38,18 +49,20 @@ export function FollowUps() {
   const [renewFor, setRenewFor] = useState(null)
 
   const load = useCallback(async () => {
+    const id = ++request.current
     setLoading(true)
     setError(null)
     try {
       const term = search.trim() || null
       const [due, follow, ren, sum] = await Promise.all([
-        listDues({ bucket: 'actionable', search: term, limit: 200 }),
-        listDues({ bucket: 'followup', search: term, limit: 200 }),
+        fetchPendingDues({ bucket: 'actionable', search: term }),
+        fetchPendingDues({ bucket: 'followup', search: term }),
         listRenewals({ days: 7, lapsedDays: 7 }),
         duesSummary()
       ])
-      setDueRows(due.rows || [])
-      setFollowupRows((follow.rows || []).filter((r) => r.hold_reason))
+      if (id !== request.current) return
+      setDueRows(due)
+      setFollowupRows(follow.filter((r) => r.hold_reason))
       const renewals = ren.rows || []
       setRenewalRows(term
         ? renewals.filter((r) => `${r.member_name} ${r.member_code} ${r.phone || ''}`.toLowerCase().includes(term.toLowerCase()))
@@ -57,15 +70,15 @@ export function FollowUps() {
       setSummary(sum)
     } catch (err) {
       console.error('[FollowUps] load:', err)
-      setError(financeErrorMessage(err))
+      if (id === request.current) setError(financeErrorMessage(err))
     } finally {
-      setLoading(false)
+      if (id === request.current) setLoading(false)
     }
   }, [search])
 
   useEffect(() => {
     const t = setTimeout(load, 250)
-    return () => clearTimeout(t)
+    return () => { clearTimeout(t); request.current++ }
   }, [load])
 
   const lastContact = (row) => (
@@ -161,7 +174,7 @@ export function FollowUps() {
         <div className="flex flex-col gap-1">
           <span className="text-xs">{r.plan_name} · {formatDate(r.end_date)}</span>
           <Badge variant={r.state === 'lapsed' ? 'rose' : r.days_left <= 1 ? 'amber' : 'sky'} className="text-[10px] w-fit">
-            {r.state === 'lapsed' ? `Ended ${Math.abs(r.days_left)}d ago` : r.days_left === 0 ? 'Ends today' : `${r.days_left} days left`}
+            {r.state === 'lapsed' ? `Ended ${Math.abs(r.days_left)}d ago` : r.days_left === 0 ? 'Ends today' : r.days_left === 1 ? '1 day left' : `${r.days_left} days left`}
           </Badge>
         </div>
       )
@@ -214,14 +227,15 @@ export function FollowUps() {
     }
   ]
 
+  const renewals = renewalScope(renewalRows, scope)
   const tabs = [
     { id: 'dues', label: 'Due now', count: dueRows.length },
     { id: 'followup', label: 'On hold', count: followupRows.length },
-    { id: 'renewals', label: 'Renewals', count: renewalRows.length }
+    { id: 'renewals', label: 'Renewals', count: renewals.length }
   ]
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3 sm:space-y-6 money-desk">
       <PageHeader
         title="Follow-ups"
         description="Who to call or message today. Opening a chat never sends anything by itself."
@@ -232,7 +246,7 @@ export function FollowUps() {
         }
       />
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="desk-stats grid grid-cols-3 gap-2 sm:gap-4">
         <StatCard
           title="Due Now"
           value={summary ? formatCurrency(summary.actionable?.amount) : '—'}
@@ -247,11 +261,11 @@ export function FollowUps() {
           icon={Clock}
         />
         <StatCard
-          title="Renewals This Week"
+          title="Expiring in 7 days"
           value={renewalRows.filter((r) => r.state === 'expiring').length}
           subtext={`${renewalRows.filter((r) => r.state === 'lapsed').length} ended in the last 7 days`}
           icon={CalendarClock}
-          onClick={() => setTab('renewals')}
+          onClick={() => setTab('renewals', 'expiring')}
         />
       </div>
 
@@ -278,14 +292,21 @@ export function FollowUps() {
               {summary.on_hold.instalments} due instalments are on hold (promised, snoozed or waiting for a payment check) and are in the next tab.
             </p>
           )}
-          <DataTable columns={duesColumns} data={dueRows} isLoading={loading} emptyTitle="No one to follow up" emptyDescription="Nothing is overdue or due today." />
+          <DataTable mobileCards columns={duesColumns} data={dueRows} isLoading={loading} emptyTitle="No one to follow up" emptyDescription="Nothing is overdue or due today." />
         </>
       )}
       {tab === 'followup' && (
-        <DataTable columns={duesColumns} data={followupRows} isLoading={loading} emptyTitle="Nothing on hold" emptyDescription="Promised dates, snoozes and instalments waiting for a payment check appear here." />
+        <DataTable mobileCards columns={duesColumns} data={followupRows} isLoading={loading} emptyTitle="Nothing on hold" emptyDescription="Promised dates, snoozes and instalments waiting for a payment check appear here." />
       )}
       {tab === 'renewals' && (
-        <DataTable columns={renewalColumns} data={renewalRows} isLoading={loading} emptyTitle="No renewals to chase" emptyDescription="Memberships ending in the next 7 days without a renewal appear here." />
+        <div className="space-y-3">
+          <Tabs activeTab={scope} onChange={id => setTab('renewals', id)} tabs={[
+            { id: 'expiring', label: 'Expiring' },
+            { id: 'lapsed', label: 'Lapsed' },
+            { id: 'all', label: 'All' }
+          ]} />
+          <DataTable mobileCards columns={renewalColumns} data={renewals} isLoading={loading} emptyTitle="No renewals to chase" emptyDescription="No results for this view. Try another filter." />
+        </div>
       )}
 
       <ReminderPreviewDialog

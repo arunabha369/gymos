@@ -1,6 +1,7 @@
 import { supabase } from '@/lib/supabase'
 import { getCurrentStaffName } from '@/services/settingsService'
-import { formatBusinessDate } from '@/lib/businessDate'
+import { gymPeriod, readAllVisits } from '@/lib/reporting'
+import { GYM_TIME_ZONE, formatBusinessDate } from '@/lib/businessDate'
 import { memberEntitlement } from '@/services/financeService'
 import { financeErrorMessage } from '@/lib/finance'
 
@@ -399,11 +400,12 @@ export function calculateAverageSessionDuration(logs) {
 export function calculatePeakTimeHour(logs) {
   if (!logs || logs.length === 0) return 'No data'
 
+  const clock = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', timeZone: GYM_TIME_ZONE, hourCycle: 'h23' })
   const hourCounts = {}
   logs.forEach((log) => {
     if (!log.check_in_time) return
     const date = new Date(log.check_in_time)
-    const hour = date.getHours()
+    const hour = Number(clock.format(date))
     hourCounts[hour] = (hourCounts[hour] || 0) + 1
   })
 
@@ -430,113 +432,26 @@ export function calculatePeakTimeHour(logs) {
  * Fetches count of members currently inside gym (check_out_time IS NULL).
  */
 export async function fetchActiveGymOccupancyCount() {
-  try {
-    const { count, error } = await supabase
-      .from('attendance_logs')
-      .select('*', { count: 'exact', head: true })
-      .is('check_out_time', null)
-
-    if (error) throw error
-    return count || 0
-  } catch (err) {
-    console.error('[attendanceService] Error fetching active occupancy count:', err)
-    return 0
-  }
+  const { count, error } = await supabase.from('attendance_logs')
+    .select('id', { count: 'exact', head: true }).is('check_out_time', null)
+  if (error) throw error
+  return count
 }
 
-/**
- * Fetches attendance logs with date filtering (today, yesterday, week, month, custom) and search query.
- */
 export async function fetchAttendanceLogs({
-  dateRange = 'today',
-  customStartDate = null,
-  customEndDate = null,
-  search = ''
+  dateRange = 'today', customStartDate, customEndDate, search = ''
 } = {}) {
-  try {
-    const now = new Date()
-    let startDate = new Date()
-    let endDate = new Date()
-
-    if (dateRange === 'today') {
-      startDate.setHours(0, 0, 0, 0)
-      endDate.setHours(23, 59, 59, 999)
-    } else if (dateRange === 'yesterday') {
-      startDate.setDate(startDate.getDate() - 1)
-      startDate.setHours(0, 0, 0, 0)
-      endDate.setDate(endDate.getDate() - 1)
-      endDate.setHours(23, 59, 59, 999)
-    } else if (dateRange === 'week') {
-      startDate.setDate(startDate.getDate() - 7)
-      startDate.setHours(0, 0, 0, 0)
-      endDate.setHours(23, 59, 59, 999)
-    } else if (dateRange === 'month') {
-      startDate = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0)
-      endDate.setHours(23, 59, 59, 999)
-    } else if (dateRange === 'custom' && customStartDate) {
-      startDate = new Date(`${customStartDate}T00:00:00.000Z`)
-      endDate = customEndDate ? new Date(`${customEndDate}T23:59:59.999Z`) : new Date()
-    }
-
-    let query = supabase
-      .from('attendance_logs')
-      .select(`
-        *,
-        members (
-          id,
-          full_name,
-          member_code,
-          phone,
-          status,
-          photo_path
-        )
-      `)
-      .gte('check_in_time', startDate.toISOString())
-      .lte('check_in_time', endDate.toISOString())
-      .order('check_in_time', { ascending: false })
-
-    const { data, error } = await query
-    if (error) throw error
-
-    const rawLogs = data || []
-    const membershipIds = [...new Set(rawLogs.map((r) => r.membership_id).filter(Boolean))]
-    let membershipMap = {}
-
-    if (membershipIds.length > 0) {
-      try {
-        const { data: msData } = await supabase
-          .from('memberships')
-          .select('id, start_date, end_date, price_paid, membership_plans (id, name)')
-          .in('id', membershipIds)
-        if (msData) {
-          msData.forEach((ms) => {
-            membershipMap[ms.id] = ms
-          })
-        }
-      } catch (msErr) {
-        console.warn('[attendanceService] Could not prefetch memberships by ID:', msErr)
-      }
-    }
-
-    let results = rawLogs.map((row) => {
-      const ms = row.membership_id ? membershipMap[row.membership_id] : null
-      return normalizeAttendanceRecord({ ...row, memberships: row.memberships || ms })
-    })
-
-    if (search && search.trim() !== '') {
-      const term = search.trim().toLowerCase()
-      results = results.filter((item) =>
-        item.members?.full_name?.toLowerCase().includes(term) ||
-        item.members?.member_code?.toLowerCase().includes(term) ||
-        item.members?.phone?.toLowerCase().includes(term)
-      )
-    }
-
-    return results
-  } catch (error) {
-    console.error('[attendanceService] Error fetching attendance logs:', error)
-    return []
-  }
+  const range = gymPeriod(dateRange, undefined, customStartDate, customEndDate)
+  const rows = await readAllVisits((first, last) => supabase.from('attendance_logs')
+    .select(`*, members(id,full_name,member_code,phone,status,photo_path),
+      memberships(id,start_date,end_date,membership_plans(id,name))`, { count: 'exact' })
+    .gte('check_in_time', range.start).lt('check_in_time', range.until)
+    .order('check_in_time', { ascending: false }).order('id', { ascending: false })
+    .range(first, last))
+  const term = search.trim().toLowerCase()
+  return rows.filter(({ members }) => !term ||
+    [members?.full_name, members?.member_code, members?.phone].some(v => v?.toLowerCase().includes(term))
+  ).map(row => normalizeAttendanceRecord(row))
 }
 
 /**

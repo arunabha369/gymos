@@ -3,12 +3,13 @@ import { Dialog } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { formatCurrency, formatDate } from '@/lib/utils'
-import { Printer, Download, X, ShieldCheck, Dumbbell, FileText, CheckCircle2 } from 'lucide-react'
+import { Printer, Download, Dumbbell } from 'lucide-react'
 import { fetchGymSettings, getCurrentStaffName } from '@/services/settingsService'
 import { getGymAssetPublicUrl, getMemberPhotoSignedUrl } from '@/services/storageService'
 
 export function ReceiptModal({ isOpen, onClose, payment = null }) {
   const receiptRef = useRef(null)
+  const [downloadFailed, setDownloadFailed] = useState(false)
   const [downloading, setDownloading] = useState(false)
   const [liveGymSettings, setLiveGymSettings] = useState(null)
   const [signedLogoUrl, setSignedLogoUrl] = useState(null)
@@ -65,7 +66,6 @@ export function ReceiptModal({ isOpen, onClose, payment = null }) {
   const memberName = snap?.member_info?.full_name || payment.members?.full_name || payment.member?.full_name || 'Valued Member'
   const memberCode = snap?.member_info?.member_code || payment.members?.member_code || payment.member?.member_code || 'GYM-MEMBER'
   const memberPhone = snap?.member_info?.phone || payment.members?.phone || payment.member?.phone || '—'
-  const memberEmail = snap?.member_info?.email || payment.members?.email || payment.member?.email || '—'
 
   const planName = snap?.membership_info?.plan_name || payment.memberships?.membership_plans?.name || payment.membership_plans?.name || 'Subscription Tier'
   const startDate = snap?.membership_info?.start_date || payment.memberships?.start_date || paidDate
@@ -91,6 +91,7 @@ export function ReceiptModal({ isOpen, onClose, payment = null }) {
   // PDF Download Handler (uses temporary fixed top-left container & exact horizontal centering)
   const handleDownloadPDF = async () => {
     if (!receiptRef.current) return
+    setDownloadFailed(false)
     setDownloading(true)
     let tempContainer = null
     try {
@@ -102,8 +103,9 @@ export function ReceiptModal({ isOpen, onClose, payment = null }) {
       tempContainer.style.top = '0'
       tempContainer.style.left = '0'
       tempContainer.style.width = '750px'
-      tempContainer.style.zIndex = '99999'
-      tempContainer.style.background = '#0f172a'
+      tempContainer.style.zIndex = '-1'
+      tempContainer.style.background = '#fff'
+      tempContainer.className = 'pdf-paper'
       tempContainer.style.padding = '20px'
       tempContainer.style.margin = '0'
       tempContainer.style.pointerEvents = 'none'
@@ -113,12 +115,16 @@ export function ReceiptModal({ isOpen, onClose, payment = null }) {
       clone.style.width = '710px'
       clone.style.maxWidth = '710px'
       clone.style.margin = '0 auto'
+      // Use the same print layout when exporting from a narrow phone.
+      clone.style.padding = '24px'
+      clone.style.fontFamily = 'Arial, sans-serif'
       clone.style.boxSizing = 'border-box'
 
       tempContainer.appendChild(clone)
       document.body.appendChild(tempContainer)
 
       // Measure exact clone dimensions including container padding
+      await document.fonts.ready
       const captureWidth = tempContainer.offsetWidth || 750
       const captureHeight = tempContainer.offsetHeight || tempContainer.scrollHeight
 
@@ -128,7 +134,7 @@ export function ReceiptModal({ isOpen, onClose, payment = null }) {
       const canvas = await html2canvas(tempContainer, {
         scale: 2,
         useCORS: true,
-        backgroundColor: '#0f172a',
+        backgroundColor: '#ffffff',
         width: captureWidth,
         height: captureHeight,
         scrollX: 0,
@@ -159,15 +165,17 @@ export function ReceiptModal({ isOpen, onClose, payment = null }) {
 
       const { jsPDF } = await import('jspdf')
       const pdf = new jsPDF({
+        compress: true,
         orientation: 'portrait',
         unit: 'mm',
         format: [pdfPageWidth, pdfPageHeight]
       })
 
       const imgData = canvas.toDataURL('image/png', 1.0)
-      pdf.addImage(imgData, 'PNG', xOffset, yOffset, pdfUsableWidth, pdfUsableHeight)
+      pdf.addImage(imgData, 'PNG', xOffset, yOffset, pdfUsableWidth, pdfUsableHeight, undefined, 'FAST')
       pdf.save(`${receiptNumber}.pdf`)
     } catch (err) {
+      setDownloadFailed(true)
       console.error('[ReceiptModal] PDF generation error:', err)
     } finally {
       if (tempContainer && tempContainer.parentNode) {
@@ -183,6 +191,10 @@ export function ReceiptModal({ isOpen, onClose, payment = null }) {
     if (!element) return
 
     const win = window.open('', '', 'width=850,height=1100')
+    if (!win) {
+      window.alert('Please allow pop-ups to print, or use Download PDF.')
+      return
+    }
     const styleTags = Array.from(document.querySelectorAll('style, link[rel="stylesheet"]'))
       .map(node => node.outerHTML)
       .join('\n')
@@ -284,13 +296,13 @@ export function ReceiptModal({ isOpen, onClose, payment = null }) {
     <Dialog
       isOpen={isOpen}
       onClose={onClose}
-      title="Official Payment Receipt"
-      description={`Transaction Receipt ${receiptNumber}`}
+      title="Payment receipt"
+      description={receiptNumber}
       maxWidth="max-w-3xl"
     >
       <div className="space-y-4 pt-1">
-        {/* Action Header Bar */}
-        <div className="flex items-center justify-between p-3 rounded-xl border border-border bg-card/60">
+        {downloadFailed && <p role="alert" className="text-sm">PDF download failed. Try again or use Print.</p>}
+        <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl border border-border bg-card/60">
           <Badge variant={isPaidInFull ? 'emerald' : 'amber'} className="text-xs px-3 py-1 uppercase font-bold">
             {isPaidInFull ? 'PAID IN FULL' : 'PARTIALLY PAID'}
           </Badge>
@@ -304,15 +316,6 @@ export function ReceiptModal({ isOpen, onClose, payment = null }) {
               <Download className="w-3.5 h-3.5" />
               <span>Download PDF</span>
             </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={onClose}
-              className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground hover:bg-accent rounded-lg"
-              title="Close Receipt Popup"
-            >
-              <X className="w-4 h-4" />
-            </Button>
           </div>
         </div>
 
@@ -320,10 +323,10 @@ export function ReceiptModal({ isOpen, onClose, payment = null }) {
         <div
           ref={receiptRef}
           id="receipt-printable-container"
-          className="p-6 rounded-2xl border border-border bg-slate-900 text-slate-100 space-y-5 shadow-xl text-xs"
+          className="p-3 sm:p-6 [overflow-wrap:anywhere] rounded-2xl border border-border bg-slate-900 text-slate-100 space-y-5 shadow-xl text-xs"
         >
           {/* Gym Header */}
-          <div className="flex items-start justify-between border-b border-slate-800 pb-4">
+          <div className="flex flex-col sm:flex-row gap-3 items-start justify-between border-b border-slate-800 pb-4">
             <div className="flex items-center gap-3">
               {!logoLoadError && gymLogoUrl ? (
                 <img
@@ -339,12 +342,12 @@ export function ReceiptModal({ isOpen, onClose, payment = null }) {
               )}
               <div>
                 <h3 className="text-base font-extrabold text-white tracking-wide">{gymName}</h3>
-                <p className="text-[11px] text-slate-400">{gymPhone} • {gymEmail}</p>
-                <p className="text-[11px] text-slate-400">{gymAddress}</p>
+                <p className="text-[11px] text-slate-400">{[gymPhone, gymEmail].filter(v => v !== '—').join(' • ')}</p>
+                {gymAddress !== '—' && <p className="text-[11px] text-slate-400">{gymAddress}</p>}
               </div>
             </div>
 
-            <div className="text-right">
+            <div className="sm:text-right">
               <span className="text-[10px] font-bold uppercase tracking-widest text-teal-400 block">Payment Receipt</span>
               <span className="text-xs font-mono font-extrabold text-white block mt-0.5">{receiptNumber}</span>
               <span className="text-[10px] text-slate-400 block">{formatDate(paidDate)}</span>
@@ -352,16 +355,16 @@ export function ReceiptModal({ isOpen, onClose, payment = null }) {
           </div>
 
           {/* Member & Membership Section */}
-          <div className="grid grid-cols-2 gap-4 p-3 rounded-xl border border-slate-800 bg-slate-950/60">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-3 rounded-xl border border-slate-800 bg-slate-950/60">
             <div>
-              <span className="text-[10px] font-bold uppercase text-slate-500 block mb-1">Billed To (Member)</span>
+              <span className="text-[10px] font-bold uppercase text-slate-400 block mb-1">Billed To (Member)</span>
               <span className="font-bold text-white text-xs block">{memberName}</span>
               <span className="text-[11px] text-slate-400 font-mono block">{memberCode}</span>
               <span className="text-[11px] text-slate-400 block">Ph: {memberPhone}</span>
             </div>
 
             <div>
-              <span className="text-[10px] font-bold uppercase text-slate-500 block mb-1">Membership Details</span>
+              <span className="text-[10px] font-bold uppercase text-slate-400 block mb-1">Membership Details</span>
               <span className="font-bold text-teal-300 text-xs block">{planName}</span>
               <span className="text-[11px] text-slate-400 block">
                 Validity: {formatDate(startDate)} → {formatDate(endDate)}
@@ -397,7 +400,7 @@ export function ReceiptModal({ isOpen, onClose, payment = null }) {
                 </div>
               )}
 
-              <div className="flex justify-between text-teal-300 font-bold bg-teal-500/10 p-2 rounded-lg border border-teal-500/20 my-1">
+              <div className="receipt-paid flex justify-between text-teal-300 font-bold bg-teal-500/10 p-2 rounded-lg border border-teal-500/20 my-1">
                 <span>Amount Paid Now</span>
                 <span className="text-sm">{formatCurrency(amountPaidNow)}</span>
               </div>
@@ -417,7 +420,7 @@ export function ReceiptModal({ isOpen, onClose, payment = null }) {
           </div>
 
           {/* Transaction Metadata Footer */}
-          <div className="p-3 rounded-xl border border-slate-800 bg-slate-950/60 flex items-center justify-between text-[11px] text-slate-400">
+          <div className="p-3 rounded-xl border border-slate-800 bg-slate-950/60 flex flex-wrap gap-2 items-center justify-between text-[11px] text-slate-400">
             <div>
               <span>Payment Method: <strong className="text-white">{paymentMethod}</strong></span>
               {transactionRef !== '—' && <span className="ml-3">Ref: <strong className="text-slate-300 font-mono">{transactionRef}</strong></span>}

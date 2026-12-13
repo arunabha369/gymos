@@ -87,7 +87,7 @@ export function Profile() {
       {/* Account Info Summary Card */}
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center gap-3 justify-between">
             <div className="flex items-center gap-4">
               <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/20 text-primary font-bold text-xl overflow-hidden border border-border">
                 {avatarUrl ? (
@@ -98,7 +98,7 @@ export function Profile() {
               </div>
               <div>
                 <CardTitle>{fullName || 'Staff User'}</CardTitle>
-                <CardDescription>{profile?.email || user?.email || 'staff@gymos.com'}</CardDescription>
+                <CardDescription className="[overflow-wrap:anywhere]">{profile?.email || user?.email || 'staff@gymos.com'}</CardDescription>
               </div>
             </div>
             <Badge variant="default" className="text-xs px-3 py-1">
@@ -140,7 +140,7 @@ export function Profile() {
 
             <div className="flex items-center gap-2 p-3 rounded-lg border border-border/40 bg-muted/20 text-xs mt-2">
               <Mail className="w-4 h-4 text-primary shrink-0" />
-              <span className="text-muted-foreground truncate">{profile?.email || user?.email || 'staff@gymos.com'}</span>
+              <span className="text-muted-foreground [overflow-wrap:anywhere]">{profile?.email || user?.email || 'staff@gymos.com'}</span>
             </div>
           </CardContent>
           <CardFooter className="pt-3 border-t border-border/40 flex justify-end">

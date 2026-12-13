@@ -1,5 +1,6 @@
 // One ordered history for a member: joining, memberships and renewals, visits, payments,
 // due dates, calls, promises and notes. Pure function so it can be tested without a browser.
+import { businessDate, formatBusinessDate } from './businessDate.js'
 import { isCashIn } from './money.js'
 
 const CONTACT_LABELS = {
@@ -43,7 +44,7 @@ export function buildMemberTimeline({
       events.push({
         id: `ms-start-${ms.id}`, kind: ms.renewed_from_id ? 'renewal' : 'membership', at: String(ms.start_date),
         title: ms.renewed_from_id ? `Renewed: ${plan} starts` : `${plan} starts`,
-        detail: ms.end_date ? `Runs to ${day(ms.end_date)}` : undefined
+        detail: ms.end_date ? `Runs to ${formatBusinessDate(ms.end_date)}` : undefined
       })
     }
     if (ms.status === 'frozen' || ms.frozen_at) {
@@ -94,15 +95,15 @@ export function buildMemberTimeline({
         id: `contact-${e.id}`, kind: 'contact', at: String(e.at),
         title: CONTACT_LABELS[e.outcome] || e.outcome,
         detail: [
-          e.outcome === 'promised' && e.promise_date ? `by ${day(e.promise_date)}` : null,
-          e.outcome === 'snoozed' && e.snooze_until ? `until ${day(e.snooze_until)}` : null,
+          e.outcome === 'promised' && e.promise_date ? `by ${formatBusinessDate(e.promise_date)}` : null,
+          e.outcome === 'snoozed' && e.snooze_until ? `until ${formatBusinessDate(e.snooze_until)}` : null,
           e.notes, e.actor_name ? `by ${e.actor_name}` : null
         ].filter(Boolean).join(' · ') || undefined
       })
     }
   }
 
-  for (const e of events) e.date = day(e.at)
+  for (const e of events) e.date = e.at.includes('T') ? businessDate(e.at) : day(e.at)
   // Newest first; ties keep a stable order by id
   events.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : a.id.localeCompare(b.id)))
   return events

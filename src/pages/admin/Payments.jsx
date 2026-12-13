@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react'
+import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { PageHeader } from '@/components/ui/page-header'
 import { downloadCsv, stamp, localDateTime } from '@/utils/csvExport'
@@ -79,7 +79,10 @@ export function Payments() {
 
   // Dues
   const [dues, setDues] = useState([])
-  const [duesLoading, setDuesLoading] = useState(false)
+  const [dueSearch, setDueSearch] = useState('')
+  const dueMatches = dues.filter(r => [r.member_name, r.member_code, r.phone, r.plan_name]
+    .some(v => String(v || '').toLowerCase().includes(dueSearch.trim().toLowerCase())))
+  const [duesLoading, setDuesLoading] = useState(true)
   const [duesError, setDuesError] = useState(null)
   const [summary, setSummary] = useState(null)
 
@@ -94,7 +97,15 @@ export function Payments() {
 
   const receiptFilters = { from, to, search: search.trim() || null, method: methodFilter, status: statusFilter === 'all' ? null : statusFilter }
 
+  // Ignore late responses after a filter change or a saved payment.
+  const receiptsRequest = useRef(0)
+  const duesRequest = useRef(0)
+  const [loadingMore, setLoadingMore] = useState(false)
   const loadReceipts = useCallback(async () => {
+    const request = ++receiptsRequest.current
+    setNextCursor(null)
+    setLoadingMore(false)
+    setReceiptTotals(null)
     setReceiptsLoading(true)
     setReceiptsError(null)
     try {
@@ -102,46 +113,58 @@ export function Payments() {
         fetchReceiptsPage({ ...receiptFilters, limit: 50 }),
         fetchReceiptsPage({ from: today, to: today, limit: 1 })
       ])
+      if (receiptsRequest.current !== request) return
       setReceipts(page.rows)
       setReceiptTotals(page.totals)
       setReceiptScope(page.scope)
       setNextCursor(page.next_cursor || null)
       setTodayTotals(todayPage.totals)
     } catch (err) {
+      if (receiptsRequest.current !== request) return
+      setTodayTotals(null)
       console.error('[Payments] receipts:', err)
       setReceipts([])
       setReceiptTotals(null)
       setReceiptsError(financeErrorMessage(err))
     } finally {
-      setReceiptsLoading(false)
+      if (receiptsRequest.current === request) setReceiptsLoading(false)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [from, to, search, methodFilter, statusFilter])
+  }, [from, to, search, methodFilter, statusFilter, today])
 
   const loadMoreReceipts = async () => {
-    if (!nextCursor) return
+    if (!nextCursor || loadingMore) return
+    const request = receiptsRequest.current
+    setLoadingMore(true)
     try {
       const page = await fetchReceiptsPage({ ...receiptFilters, limit: 50, cursor: nextCursor })
+      if (receiptsRequest.current !== request) return
       setReceipts((prev) => [...prev, ...page.rows])
       setNextCursor(page.next_cursor || null)
     } catch (err) {
-      toast.error('Could not load more receipts', financeErrorMessage(err))
+      if (receiptsRequest.current === request) toast.error('Could not load more receipts', financeErrorMessage(err))
+    } finally {
+      if (receiptsRequest.current === request) setLoadingMore(false)
     }
   }
 
   const loadDues = useCallback(async () => {
+    const request = ++duesRequest.current
     setDuesLoading(true)
     setDuesError(null)
     try {
       const [rows, sum] = await Promise.all([fetchPendingDues({ bucket }), duesSummary()])
+      if (duesRequest.current !== request) return
       setDues(rows)
       setSummary(sum)
     } catch (err) {
+      if (duesRequest.current !== request) return
+      setSummary(null)
       console.error('[Payments] dues:', err)
       setDues([])
       setDuesError(financeErrorMessage(err))
     } finally {
-      setDuesLoading(false)
+      if (duesRequest.current === request) setDuesLoading(false)
     }
   }, [bucket])
 
@@ -183,6 +206,22 @@ export function Payments() {
 
   const handleExport = async () => {
     try {
+      if (activeTab === 'dues') {
+        if (!dueMatches.length) return toast.error('Nothing to export', 'No dues match the current filters.')
+        downloadCsv(`dues-${bucket}-${stamp()}`, dueMatches, [
+          { label: 'Member code', value: r => r.member_code },
+          { label: 'Member', value: r => r.member_name },
+          { label: 'Plan', value: r => r.plan_name },
+          { label: 'Instalment', value: r => r.ordinal },
+          { label: 'Due date', value: r => r.due_date },
+          { label: 'Amount (INR)', value: r => r.amount },
+          { label: 'Still owed (INR)', value: r => r.remaining },
+          { label: 'Status', value: r => BUCKET_LABELS[r.bucket] || r.bucket },
+          { label: 'Hold', value: r => HOLD_LABELS[r.hold_reason] || r.hold_reason }
+        ])
+        toast.success('Export ready', `${dueMatches.length} instalments saved to a CSV file.`)
+        return
+      }
       const all = await fetchPayments(receiptFilters)
       if (all.length === 0) {
         toast.error('Nothing to export', 'No receipts match the current filters.')
@@ -220,7 +259,7 @@ export function Payments() {
   const mainTabs = [
     { id: 'receipts', label: 'Receipts', count: receiptTotals ? Number(receiptTotals.filtered_rows) : undefined },
     { id: 'dues', label: 'Dues', count: dues.length },
-    ...(isAdmin ? [{ id: 'exceptions', label: 'Needs checking', count: exceptions.length }] : [])
+    ...(isAdmin ? [{ id: 'exceptions', label: 'Review', count: exceptions.length }] : [])
   ]
 
   const receiptColumns = [
@@ -428,16 +467,17 @@ export function Payments() {
   )
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3 sm:space-y-6 money-desk">
       <PageHeader
         title="Payments & Dues"
-        description="Receipts, money collected and instalments still owed, as the database counts them."
+        description="Record collections, check balances and issue receipts."
         actions={
           <div className="flex items-center gap-2">
-            <Button size="sm" variant="outline" onClick={handleExport} className="gap-1.5">
+            {activeTab !== 'exceptions' && <Button size="sm" variant="outline" onClick={handleExport}
+              disabled={activeTab === 'dues' ? duesLoading || !!duesError : receiptsLoading || !!receiptsError} className="gap-1.5">
               <Download className="w-4 h-4" />
               <span>Export CSV</span>
-            </Button>
+            </Button>}
             <Button size="sm" onClick={() => handleOpenRecordModal(null)} className="gap-1.5 shadow-sm">
               <Plus className="w-4 h-4" />
               <span>Record Payment</span>
@@ -446,11 +486,11 @@ export function Payments() {
         }
       />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="desk-stats grid grid-cols-2 xl:grid-cols-4 gap-2 sm:gap-4">
         <StatCard
           title={receiptScope === 'own_today' ? 'You Collected Today' : "Today's Collections"}
           value={todayTotals ? formatCurrency(todayTotals.gross_in_range) : '—'}
-          subtext={todayTotals ? `${todayTotals.receipts_in_range} receipts · ${formatDate(today)}` : 'Could not load'}
+          subtext={todayTotals ? `${todayTotals.receipts_in_range} receipts · ${formatDate(today)}` : (receiptsLoading || duesLoading ? 'Loading…' : 'Unavailable')}
           icon={CreditCard}
         />
         <StatCard
@@ -462,14 +502,14 @@ export function Payments() {
         <StatCard
           title="Due Now"
           value={summary ? formatCurrency(summary.actionable?.amount) : '—'}
-          subtext={summary ? `${summary.actionable?.people || 0} people · overdue or due today` : 'Could not load'}
+          subtext={summary ? `${summary.actionable?.people || 0} people · overdue or due today` : (receiptsLoading || duesLoading ? 'Loading…' : 'Unavailable')}
           icon={Clock}
           onClick={() => setBucket('actionable')}
         />
         <StatCard
           title="Owed In Total"
           value={summary ? formatCurrency(summary.outstanding?.amount) : '—'}
-          subtext={summary ? `${summary.outstanding?.instalments || 0} instalments, incl. not yet due` : 'Could not load'}
+          subtext={summary ? `${summary.outstanding?.instalments || 0} instalments, incl. not yet due` : (receiptsLoading || duesLoading ? 'Loading…' : 'Unavailable')}
           icon={AlertCircle}
           onClick={() => setBucket('all')}
         />
@@ -480,29 +520,28 @@ export function Payments() {
 
         {activeTab === 'receipts' && (
           <div className="space-y-3">
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 p-4 rounded-xl border border-border bg-card shadow-sm">
-              <div className="relative w-full lg:w-72">
+            <div className="receipt-filters flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl border border-border bg-card shadow-sm">
+              <div className="relative w-full xl:w-56">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input
-                  placeholder="Search member, code, receipt #, ref..."
+                  aria-label="Search receipts by member, code or reference" placeholder="Search receipts"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   className="pl-9 text-xs"
                 />
               </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <Input type="date" value={from} max={to} onChange={(e) => e.target.value && setFrom(e.target.value)} className="text-xs w-36" disabled={receiptScope === 'own_today'} />
-                <span className="text-xs text-muted-foreground">to</span>
-                <Input type="date" value={to} min={from} max={today} onChange={(e) => e.target.value && setTo(e.target.value)} className="text-xs w-36" disabled={receiptScope === 'own_today'} />
-                <Button size="sm" variant="ghost" className="h-8 text-[11px]" onClick={() => { setFrom(addDays(today, -6)); setTo(today) }}>7 days</Button>
-                <Select value={methodFilter} onChange={(e) => setMethodFilter(e.target.value)} className="text-xs">
+              <div className="receipt-range">
+                <label>From<Input type="date" value={from} max={to} onChange={(e) => e.target.value && setFrom(e.target.value)} className="text-xs w-full" disabled={receiptScope === 'own_today'} /></label>
+                <label>To<Input type="date" value={to} min={from} max={today} onChange={(e) => e.target.value && setTo(e.target.value)} className="text-xs w-full" disabled={receiptScope === 'own_today'} /></label>
+                <Button size="sm" variant="ghost" className="h-8 text-[11px]" onClick={() => { setFrom(addDays(today, -6)); setTo(today) }} disabled={receiptScope === 'own_today'}>Last 7 days</Button>
+                <Select aria-label="Payment method" value={methodFilter} onChange={(e) => setMethodFilter(e.target.value)} className="text-xs">
                   <option value="all">All methods</option>
                   <option value="cash">Cash</option>
                   <option value="upi">UPI</option>
                   <option value="card">Card</option>
                   <option value="bank_transfer">Bank transfer</option>
                 </Select>
-                <Select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="text-xs">
+                <Select aria-label="Receipt status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="text-xs">
                   <option value="all">All statuses</option>
                   <option value="completed">Paid</option>
                   <option value="partial">Part payment</option>
@@ -529,7 +568,7 @@ export function Payments() {
               </div>
             )}
 
-            <DataTable
+            <DataTable mobileCards
               columns={receiptColumns}
               data={receipts}
               isLoading={receiptsLoading}
@@ -538,7 +577,7 @@ export function Payments() {
             />
             {nextCursor && (
               <div className="flex justify-center">
-                <Button size="sm" variant="outline" onClick={loadMoreReceipts}>Load more receipts</Button>
+                <Button size="sm" variant="outline" isLoading={loadingMore} onClick={loadMoreReceipts}>Load more receipts</Button>
               </div>
             )}
           </div>
@@ -546,7 +585,18 @@ export function Payments() {
 
         {activeTab === 'dues' && (
           <div className="space-y-3">
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="grid gap-3">
+              <Input placeholder="Find a member or plan" value={dueSearch} onChange={e => setDueSearch(e.target.value)} aria-label="Search dues" />
+              <Select className="sm:hidden w-full" value={bucket} onChange={e => setBucket(e.target.value)} aria-label="Dues filter">
+                {DUES_BUCKETS.map(b => (
+                  <option key={b} value={b}>
+                    {b === 'actionable' ? 'Due now' : b === 'all' ? 'All owed' : (BUCKET_LABELS[b] || b)}
+                    {summary && ` · ${formatCurrency(summary[b === 'all' ? 'outstanding' : b]?.amount)}`}
+                  </option>
+                ))}
+              </Select>
+            </div>
+            <div className="hidden sm:flex flex-wrap items-center gap-2">
               {DUES_BUCKETS.map((b) => (
                 <Button
                   key={b}
@@ -568,11 +618,11 @@ export function Payments() {
               </p>
             )}
             {duesError && errorBanner(duesError, loadDues)}
-            <DataTable
+            <DataTable mobileCards
               columns={duesColumns}
-              data={dues}
+              data={dueMatches}
               isLoading={duesLoading}
-              emptyTitle={duesError ? 'Dues could not be loaded' : 'Nothing owed in this list'}
+              emptyTitle={duesError ? 'Dues could not be loaded' : dueSearch ? 'No matching dues' : 'Nothing owed in this list'}
               emptyDescription="Instalments appear here once a membership has a balance."
             />
           </div>
@@ -585,7 +635,7 @@ export function Payments() {
               Old or unusual records the system did not guess about. Each one stays out of the totals until you check it.
             </p>
             {exceptionsError && errorBanner(exceptionsError, loadExceptions)}
-            <DataTable
+            <DataTable mobileCards
               columns={exceptionColumns}
               data={exceptions}
               isLoading={exceptionsLoading}

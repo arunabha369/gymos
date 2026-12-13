@@ -26,6 +26,7 @@ export function formatDate(dateString) {
     const date = new Date(dateString)
     if (isNaN(date.getTime())) return 'N/A'
     return new Intl.DateTimeFormat('en-IN', {
+      timeZone: 'Asia/Kolkata',
       day: 'numeric',
       month: 'short',
       year: 'numeric'

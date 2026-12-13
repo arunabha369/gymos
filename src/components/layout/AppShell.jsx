@@ -1,3 +1,7 @@
+import { NavLink, useLocation } from 'react-router-dom'
+import { LayoutDashboard, Users, ScanLine, Wallet, ListChecks } from 'lucide-react'
+import { useAuth } from '@/hooks/useAuth'
+import { canAccess } from '@/lib/access'
 import React, { useState, useEffect } from 'react'
 import { Sidebar } from '@/components/layout/Sidebar'
 import { Topbar } from '@/components/layout/Topbar'
@@ -10,6 +14,13 @@ import { RecordPaymentModal } from '@/components/admin/payments/RecordPaymentMod
 import { AssignMembershipModal } from '@/components/admin/memberships/AssignMembershipModal'
 
 export function AppShell({ children }) {
+  const { profile } = useAuth()
+  const { pathname } = useLocation()
+  const links = [
+    ['/dashboard', 'Home', LayoutDashboard], ['/members', 'Members', Users],
+    ['/attendance', 'Visits', ScanLine], ['/payments', 'Payments', Wallet],
+    ['/follow-ups', 'Follow-ups', ListChecks]
+  ].filter(([path]) => canAccess(profile?.role, path))
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [quickActionOpen, setQuickActionOpen] = useState(false)
   const [globalSearchOpen, setGlobalSearchOpen] = useState(false)
@@ -33,9 +44,9 @@ export function AppShell({ children }) {
   }, [])
 
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-background text-foreground selection:bg-primary/20">
+    <div className="gym-shell flex h-dvh w-full overflow-hidden bg-background text-foreground selection:bg-primary/20">
       {/* Desktop Persistent Sidebar */}
-      <aside className="hidden lg:flex w-64 shrink-0 h-full">
+      <aside className="hidden lg:flex w-56 xl:w-60 shrink-0 h-full">
         <Sidebar />
       </aside>
 
@@ -52,11 +63,19 @@ export function AppShell({ children }) {
           onSearchClick={() => setGlobalSearchOpen(true)}
         />
 
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
+        <main key={pathname} className="flex-1 min-h-0 overflow-y-auto p-3.5 sm:p-6 xl:p-8">
           <div className="mx-auto max-w-7xl">
             {children}
           </div>
         </main>
+        <nav className="phone-nav flex lg:hidden" aria-label="Main navigation">
+          {links.map(([path, label, Icon]) => (
+            <NavLink key={path} to={path}>
+              <Icon size={20} strokeWidth={1.8} />
+              {label}
+            </NavLink>
+          ))}
+        </nav>
       </div>
 
       {/* Global Command Search Modal */}

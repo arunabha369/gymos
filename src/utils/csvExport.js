@@ -37,5 +37,5 @@ export function localDateTime(value) {
   if (!value) return ''
   const d = new Date(value)
   if (isNaN(d.getTime())) return ''
-  return d.toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })
+  return d.toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' })
 }

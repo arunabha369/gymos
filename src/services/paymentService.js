@@ -22,17 +22,26 @@ export async function fetchReceiptsPage(filters = {}) {
   return { ...res, rows: (res.rows || []).map(receiptRowToPayment) }
 }
 
-// Older callers expect a plain list; this walks every page (up to 2,000 rows) and throws on failure
-export async function fetchPayments({ search = '', method = 'all', status = 'all', from = null, to = null } = {}) {
-  const all = []
+// A summary can cover more than 2,000 items. Never silently truncate its list or CSV.
+async function readLedgerPages(fetchPage) {
+  const rows = []
+  const seen = new Set()
   let cursor = null
-  for (let i = 0; i < 10; i++) {
-    const page = await fetchReceiptsPage({ search, method, status, from, to, limit: 200, cursor })
-    all.push(...page.rows)
-    if (!page.next_cursor) break
+  do {
+    const page = await fetchPage(cursor)
+    rows.push(...page.rows)
     cursor = page.next_cursor
-  }
-  return all
+    if (cursor) {
+      const key = JSON.stringify(cursor)
+      if (seen.has(key)) throw new Error('The ledger changed while loading. Please retry.')
+      seen.add(key)
+    }
+  } while (cursor)
+  return rows
+}
+
+export async function fetchPayments({ search = '', method = 'all', status = 'all', from = null, to = null } = {}) {
+  return readLedgerPages(cursor => fetchReceiptsPage({ search, method, status, from, to, limit: 200, cursor }))
 }
 
 export async function fetchMemberPaymentHistory(memberId) {
@@ -102,14 +111,7 @@ export async function fetchMembershipFinancialSummary(membershipId) {
  * Throws on failure so a screen never shows ₹0 when the read failed.
  */
 export async function fetchPendingDues({ bucket = 'all', search = null } = {}) {
-  const rows = []
-  let cursor = null
-  for (let i = 0; i < 10; i++) {
-    const page = await listDues({ bucket, search, limit: 200, cursor })
-    rows.push(...(page.rows || []))
-    if (!page.next_cursor) break
-    cursor = page.next_cursor
-  }
+  const rows = await readLedgerPages(cursor => listDues({ bucket, search, limit: 200, cursor }))
   return rows.map((r) => ({
     ...r,
     membershipId: r.membership_id,

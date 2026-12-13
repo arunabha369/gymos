@@ -1,4 +1,6 @@
-import React, { useState, useEffect, useCallback } from 'react'
+import { businessDate, GYM_TIME_ZONE } from '@/lib/businessDate'
+import { gymPeriod } from '@/lib/reporting'
+import React, { useRef, useState, useEffect, useCallback } from 'react'
 import { PageHeader } from '@/components/ui/page-header'
 import { downloadCsv, stamp, localDateTime } from '@/utils/csvExport'
 import { StatCard } from '@/components/ui/stat-card'
@@ -42,8 +44,13 @@ export function Attendance() {
 
   const [search, setSearch] = useState('')
   const [dateRange, setDateRange] = useState('today')
-  const [customStartDate, setCustomStartDate] = useState('')
-  const [customEndDate, setCustomEndDate] = useState('')
+  const [customStartDate, setCustomStartDate] = useState(() => businessDate())
+  const [customEndDate, setCustomEndDate] = useState(() => businessDate())
+  const [loadError, setLoadError] = useState(null)
+  const [page, setPage] = useState(0)
+  const request = useRef(0)
+  const invalidRange = dateRange === 'custom' && (!customStartDate || !customEndDate || customStartDate > customEndDate)
+  const period = invalidRange ? null : gymPeriod(dateRange, undefined, customStartDate, customEndDate)
 
   // Modals state
   const [isCheckInOpen, setIsCheckInOpen] = useState(false)
@@ -52,7 +59,10 @@ export function Attendance() {
   const [renewMemberTarget, setRenewMemberTarget] = useState(null)
 
   const loadAttendance = useCallback(async () => {
+    const id = ++request.current
     setLoading(true)
+    setLoadError(null)
+    setPage(0)
     try {
       const [data, occupancyCount] = await Promise.all([
         fetchAttendanceLogs({
@@ -64,18 +74,22 @@ export function Attendance() {
         fetchActiveGymOccupancyCount()
       ])
 
+      if (request.current !== id) return
       setLogs(data || [])
       setActiveGymOccupancy(occupancyCount || 0)
     } catch (err) {
       console.error('[Attendance] Load error:', err)
-      toast.error('Error', 'Could not fetch attendance logs from Supabase.')
+      if (request.current !== id) return
+      setLogs([])
+      setLoadError(invalidRange ? 'Choose a valid date range.' : 'Could not load attendance. Please retry.')
     } finally {
-      setLoading(false)
+      if (request.current === id) setLoading(false)
     }
   }, [dateRange, customStartDate, customEndDate, search])
 
   useEffect(() => {
-    loadAttendance()
+    const timer = setTimeout(loadAttendance, search ? 200 : 0)
+    return () => { clearTimeout(timer); request.current++ }
   }, [loadAttendance])
 
   const handleExport = () => {
@@ -112,7 +126,7 @@ export function Attendance() {
     return new Date(dateStr).toLocaleTimeString('en-IN', {
       hour: '2-digit',
       minute: '2-digit',
-      hour12: true
+      hour12: true, timeZone: GYM_TIME_ZONE
     })
   }
 
@@ -238,11 +252,11 @@ export function Attendance() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Attendance Dashboard"
-        description="Monitor gym occupancy, track member attendance, and manage check-ins effortlessly."
+        title="Attendance"
+        description={period ? `${period.label} · IST` : "Select dates"}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <Button size="lg" variant="outline" onClick={handleExport} className="gap-2 text-sm">
+            <Button size="lg" variant="outline" disabled={loading || !!loadError} onClick={handleExport} className="gap-2 px-3 text-sm">
               <Download className="w-5 h-5" />
               <span>Export</span>
             </Button>
@@ -250,42 +264,42 @@ export function Attendance() {
               size="lg"
               variant="outline"
               onClick={() => setIsQrScannerOpen(true)}
-              className="gap-2 text-sm border-primary/40 text-primary hover:bg-primary/10 shadow-sm"
+              className="gap-2 px-3 text-sm border-primary/40 text-primary hover:bg-primary/10 shadow-sm"
             >
               <QrCode className="w-5 h-5 text-primary" />
               <span>Scan QR</span>
             </Button>
-            <Button size="lg" onClick={() => setIsCheckInOpen(true)} className="gap-2 shadow-md px-5 text-sm">
+            <Button size="lg" onClick={() => setIsCheckInOpen(true)} className="gap-1 px-3 text-sm">
               <Zap className="w-5 h-5 text-primary-foreground fill-current" />
-              <span>Fast Check In</span>
+              <span>Check in</span>
             </Button>
           </div>
         }
       />
 
       {/* DYNAMIC KPI CARDS DERIVED FROM REAL SUPABASE DATA */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="desk-stats grid grid-cols-2 xl:grid-cols-4 gap-2 sm:gap-4">
         <StatCard
-          title="Active Gym Occupancy"
-          value={activeGymOccupancy}
+          title="Inside now"
+          value={loading || loadError ? '—' : activeGymOccupancy}
           subtext="Members currently inside gym"
           icon={Activity}
         />
         <StatCard
-          title="Check-ins Today"
-          value={totalCheckIns}
-          subtext="Check-ins in selected period"
+          title="Check-ins"
+          value={loading || loadError ? '—' : totalCheckIns}
+          subtext={period?.label}
           icon={CalendarCheck}
         />
         <StatCard
-          title="Average Workout Time"
-          value={avgDurationStr}
+          title="Average visit"
+          value={loading || loadError ? '—' : avgDurationStr}
           subtext="Calculated from completed sessions"
           icon={Clock}
         />
         <StatCard
-          title="Peak Check-in Time"
-          value={peakTimeStr}
+          title="Peak hour · IST"
+          value={loading || loadError ? '—' : peakTimeStr}
           subtext="Hour with highest check-ins"
           icon={Flame}
         />
@@ -297,7 +311,7 @@ export function Attendance() {
           <div className="relative flex-1">
             <Search className="absolute left-3 top-2.5 w-4 h-4 text-muted-foreground pointer-events-none" />
             <Input
-              placeholder="Search check-in log by member name, phone or GYM code..."
+              aria-label="Search visits by member name, phone or code" placeholder="Search visits"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="pl-9"
@@ -313,23 +327,23 @@ export function Attendance() {
 
         {/* CUSTOM DATE RANGE PICKER INPUTS */}
         {dateRange === 'custom' && (
-          <div className="flex items-center gap-3 pt-2 border-t border-border/40 text-xs">
+          <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-border/40 text-xs">
             <div className="flex items-center gap-2">
               <span className="text-muted-foreground font-medium">From:</span>
               <Input
-                type="date"
+                type="date" aria-label="Start date"
                 value={customStartDate}
                 onChange={(e) => setCustomStartDate(e.target.value)}
-                className="h-8 text-xs w-36"
+                className="h-8 text-xs w-44"
               />
             </div>
             <div className="flex items-center gap-2">
               <span className="text-muted-foreground font-medium">To:</span>
               <Input
-                type="date"
+                type="date" aria-label="End date"
                 value={customEndDate}
                 onChange={(e) => setCustomEndDate(e.target.value)}
-                className="h-8 text-xs w-36"
+                className="h-8 text-xs w-44"
               />
             </div>
             <Button size="sm" onClick={loadAttendance} className="h-8 text-xs">
@@ -341,13 +355,25 @@ export function Attendance() {
 
       {/* ATTENDANCE DATA TABLE WITH EMPTY STATE */}
       <div className="rounded-xl border border-border bg-card overflow-hidden">
-        <DataTable
+        {loadError ? (
+          <div role="alert" className="flex items-center justify-between gap-3 p-4 text-sm">
+            {loadError}<Button onClick={loadAttendance} variant="outline" disabled={invalidRange}>Retry</Button>
+          </div>
+        ) : <DataTable
+          mobileCards
           columns={columns}
-          data={logs}
+          data={logs.slice(page * 50, page * 50 + 50)}
           isLoading={loading}
           emptyTitle="No check-ins recorded for this period."
           emptyDescription="Click Scan QR or Fast Check In to record member entries."
-        />
+        />}
+        {!loading && logs.length > 50 && (
+          <div className="flex items-center justify-between p-3 text-sm border-t border-border">
+            <Button variant="outline" disabled={!page} onClick={() => setPage(page - 1)}>Previous</Button>
+            {page + 1} / {Math.ceil(logs.length / 50)}
+            <Button variant="outline" disabled={(page + 1) * 50 >= logs.length} onClick={() => setPage(page + 1)}>Next</Button>
+          </div>
+        )}
       </div>
 
       {/* MODALS */}

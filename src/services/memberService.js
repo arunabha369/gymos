@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase'
+import { readAllVisits } from '@/lib/reporting'
 import {
   uploadMemberPhotoFile,
   deleteMemberPhotoFile,
@@ -65,7 +66,10 @@ export async function fetchMemberById(memberId) {
       supabase.from('member_documents').select('*').eq('member_id', memberId).order('created_at', { ascending: false }),
       supabase.from('memberships').select('*, membership_plans(id, name, price, duration_days)').eq('member_id', memberId).order('created_at', { ascending: false }),
       supabase.from('payments').select('*, members(id, full_name, member_code, phone, email), memberships(*, membership_plans(id, name, price, duration_days))').eq('member_id', memberId).order('paid_at', { ascending: false }),
-      supabase.from('attendance_logs').select('*').eq('member_id', memberId).order('check_in_time', { ascending: false }),
+      readAllVisits((first, last) => supabase.from('attendance_logs')
+        .select('id,check_in_time,check_out_time,access_method', { count: 'exact' })
+        .eq('member_id', memberId).order('check_in_time', { ascending: false })
+        .order('id', { ascending: false }).range(first, last)),
       supabase.from('appointments').select('*, trainers(id, name, specialization, profile_photo)').eq('member_id', memberId).order('appointment_date', { ascending: false })
     ])
 
@@ -74,7 +78,8 @@ export async function fetchMemberById(memberId) {
       member_documents: docsRes.status === 'fulfilled' && docsRes.value.data ? docsRes.value.data : [],
       memberships: membershipsRes.status === 'fulfilled' && membershipsRes.value.data ? membershipsRes.value.data : [],
       payments: paymentsRes.status === 'fulfilled' && paymentsRes.value.data ? paymentsRes.value.data : [],
-      attendance_logs: attendanceRes.status === 'fulfilled' && attendanceRes.value.data ? attendanceRes.value.data : [],
+      attendance_logs: attendanceRes.status === 'fulfilled' ? attendanceRes.value : [],
+      attendanceUnavailable: attendanceRes.status === 'rejected',
       appointments: appointmentsRes.status === 'fulfilled' && appointmentsRes.value.data ? appointmentsRes.value.data : []
     }
   } catch (error) {

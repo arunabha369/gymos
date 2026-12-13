@@ -354,8 +354,8 @@ export function Appointments() {
     <div className="space-y-6">
       {/* PAGE HEADER */}
       <PageHeader
-        title="Appointment Management & Session Scheduling"
-        description="Schedule, filter, track, and complete personal training appointments using real Supabase data."
+        title="Appointments"
+        description="Book and track training sessions by member or trainer."
       >
         <Button onClick={() => setIsBookingOpen(true)} className="gap-2 shadow-sm font-bold">
           <Plus className="w-4 h-4" />
@@ -408,7 +408,7 @@ export function Appointments() {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
             <Input
               type="text"
-              placeholder="Search member name, code, or trainer..."
+              aria-label="Search by member, code or trainer" placeholder="Find a booking"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="pl-8 text-xs h-8"
@@ -425,7 +425,7 @@ export function Appointments() {
               }`}
             >
               <List className="w-3.5 h-3.5" />
-              <span>Table List ({filteredAppointments.length})</span>
+              <span>List ({filteredAppointments.length})</span>
             </button>
 
             <button
@@ -442,7 +442,7 @@ export function Appointments() {
         </div>
 
         {/* DROPDOWN FILTERS ROW */}
-        <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-border/40">
+        <div className="booking-filters flex flex-wrap items-center gap-2 pt-2 border-t border-border/40">
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground font-semibold shrink-0 pr-1">
             <Filter className="w-3.5 h-3.5 text-primary" />
             <span>Filters:</span>
@@ -453,7 +453,7 @@ export function Appointments() {
             type="date"
             value={dateFilter}
             onChange={(e) => setDateFilter(e.target.value)}
-            className="w-36 text-xs h-8"
+            className="w-44 text-xs h-8"
           />
 
           {/* STATUS FILTER */}
@@ -473,7 +473,7 @@ export function Appointments() {
           <Select
             value={trainerFilter}
             onChange={(e) => setTrainerFilter(e.target.value)}
-            className="w-36 text-xs h-8"
+            className="w-44 text-xs h-8"
           >
             <option value="all">All Trainers</option>
             {trainers.map((t) => (

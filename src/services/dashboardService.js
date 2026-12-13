@@ -1,3 +1,4 @@
+import { exactCount } from './reportService'
 import { supabase } from '@/lib/supabase'
 import { operationsSummary, ownerSummary, listRenewals, listReceipts } from '@/services/financeService'
 import { businessDate, addDays } from '@/lib/businessDate'
@@ -10,46 +11,37 @@ async function settle(promise) {
   try { return { value: await promise, error: null } } catch (error) { return { value: null, error } }
 }
 
-export async function fetchDashboardMetrics() {
+// A valid subscription and a person are different units. Keep these filters aligned
+// with operations_summary.active_people, which counts distinct eligible members.
+export async function fetchMembershipCounts(today) {
+  const term = () => supabase.from('memberships')
+    .select('id,members!inner(status)', { count: 'exact', head: true })
+    .eq('members.status', 'active').not('status', 'in', '(cancelled,pending)')
+    .lte('start_date', today).gte('end_date', today)
+  const lastDay = addDays(today, 6)
+  const [activeContracts, expiringContracts, expiredContracts] = await Promise.all([
+    exactCount(term().gt('end_date', lastDay)),
+    exactCount(term().lte('end_date', lastDay)),
+    exactCount(supabase.from('memberships').select('id', { count: 'exact', head: true })
+      .not('status', 'in', '(cancelled,pending)').lt('end_date', today))
+  ])
+  return {
+    activeContracts, expiringContracts, expiredContracts,
+    activeSubscriptions: activeContracts + expiringContracts,
+    totalMembershipsCount: activeContracts + expiringContracts + expiredContracts
+  }
+}
+
+export async function fetchDashboardMetrics({ from = null, to = null } = {}) {
   try {
     const todayStr = businessDate()
-    const sevenDaysLaterStr = addDays(todayStr, 6)
-
-    const [totalRes, activeRes, opsRes, ownerRes, msRes, newRes] = await Promise.all([
+    const [totalRes, opsRes, ownerRes, msRes, newRes] = await Promise.all([
       supabase.from('members').select('*', { count: 'exact', head: true }),
-      supabase.from('members').select('*', { count: 'exact', head: true }).eq('status', 'active'),
       settle(operationsSummary()),
-      settle(ownerSummary()),
-      supabase.from('memberships').select('id, status, start_date, end_date'),
-      supabase.from('members').select('*', { count: 'exact', head: true }).gte('joined_date', `${todayStr.slice(0, 7)}-01`)
+      settle(ownerSummary(from, to)),
+      settle(fetchMembershipCounts(todayStr)),
+      supabase.from('members').select('*', { count: 'exact', head: true }).gte('joined_date', `${todayStr.slice(0, 7)}-01`).lte('joined_date', todayStr)
     ])
-    const totalMembers = totalRes.count
-    const activeMembers = activeRes.count
-    const membershipsError = msRes.error
-    const membershipsData = msRes.data
-    const newMembersCount = newRes.count
-
-    if (membershipsError) {
-      console.error('[dashboardService] Error querying memberships table for chart:', membershipsError)
-    }
-
-    const allMemberships = membershipsData || []
-    let activeContractsCount = 0
-    let expiringContractsCount = 0
-    let expiredContractsCount = 0
-
-    allMemberships.forEach((m) => {
-      const status = (m.status || '').toLowerCase()
-      if (status === 'cancelled') return
-      if (m.start_date > todayStr) return // scheduled terms are not counted yet
-      const isCurrentTerm = m.start_date <= todayStr && m.end_date >= todayStr
-      if (isCurrentTerm) {
-        if (m.end_date <= sevenDaysLaterStr) expiringContractsCount += 1
-        else activeContractsCount += 1
-      } else if (m.end_date < todayStr) {
-        expiredContractsCount += 1
-      }
-    })
 
     const ops = opsRes.value
     const owner = ownerRes.value
@@ -61,40 +53,19 @@ export async function fetchDashboardMetrics() {
     // 8. Trainer Operational Metrics (Real Supabase Data)
     const todayObj = new Date(`${todayStr}T12:00:00+05:30`)
     const dayKeys = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
-    const todayDayName = dayKeys[todayObj.getDay()]
+    const todayDayName = dayKeys[todayObj.getUTCDay()]
 
-    // Count sessions today
-    const { count: sessionsToday } = await supabase
-      .from('appointments')
-      .select('*', { count: 'exact', head: true })
-      .eq('appointment_date', todayStr)
-      .neq('status', 'cancelled')
-
-    // Count upcoming sessions
-    const { count: upcomingSessionsCount } = await supabase
-      .from('appointments')
-      .select('*', { count: 'exact', head: true })
-      .gte('appointment_date', todayStr)
-      .eq('status', 'scheduled')
-
-    // Count sessions this week
-    const dayOfWeek = todayObj.getDay()
-    const distanceToMon = dayOfWeek === 0 ? -6 : 1 - dayOfWeek
-    const monStr = addDays(todayStr, distanceToMon)
+    const dayOfWeek = todayObj.getUTCDay()
+    const monStr = addDays(todayStr, dayOfWeek === 0 ? -6 : 1 - dayOfWeek)
     const sunStr = addDays(monStr, 6)
-
-    const { count: sessionsThisWeekCount } = await supabase
-      .from('appointments')
-      .select('*', { count: 'exact', head: true })
-      .gte('appointment_date', monStr)
-      .lte('appointment_date', sunStr)
-      .neq('status', 'cancelled')
-
-    // Calculate trainers available today
-    const { data: activeTrainersList } = await supabase
-      .from('trainers')
-      .select('id, name, status, weekly_schedule')
-      .eq('status', 'active')
+    const sessions = () => supabase.from('appointments').select('id', { count: 'exact', head: true })
+    const [daily, upcoming, weekly, trainers] = await Promise.all([
+      sessions().eq('appointment_date', todayStr).neq('status', 'cancelled'),
+      sessions().gte('appointment_date', todayStr).eq('status', 'scheduled'),
+      sessions().gte('appointment_date', monStr).lte('appointment_date', sunStr).neq('status', 'cancelled'),
+      supabase.from('trainers').select('id, weekly_schedule').eq('status', 'active')
+    ])
+    const activeTrainersList = trainers.data
 
     let trainersAvailableToday = 0
     ;(activeTrainersList || []).forEach((t) => {
@@ -110,18 +81,13 @@ export async function fetchDashboardMetrics() {
     })
 
     return {
-      totalMembers: totalMembers || 0,
-      activeMembers: activeMembers || 0,
-      expiringSoon: expiringContractsCount,
-      activeContracts: activeContractsCount,
-      expiringContracts: expiringContractsCount,
-      expiredContracts: expiredContractsCount,
-      totalMembershipsCount: allMemberships.length,
-      hasMembershipsQueryError: !!membershipsError,
+      totalMembers: totalRes.count,
+      ...msRes.value,
+      hasMembershipsQueryError: !!msRes.error,
       businessDate: todayStr,
-      todayAttendance: ops?.visits_today ?? 0,
-      insideNow: ops?.inside_now ?? 0,
-      uniqueVisitorsToday: ops?.unique_visitors_today ?? 0,
+      todayAttendance: ops?.visits_today ?? null,
+      insideNow: ops?.inside_now ?? null,
+      uniqueVisitorsToday: ops?.unique_visitors_today ?? null,
       activePeople: ops?.active_people ?? null,
       expiringWithoutRenewal: ops?.expiring_without_successor_7d ?? null,
       monthlyRevenue: owner ? Number(owner.collections?.gross || 0) : null,
@@ -136,12 +102,11 @@ export async function fetchDashboardMetrics() {
       owner,
       moneyError,
       opsError: opsRes.error ? opsRes.error.message : null,
-      newMembers: newMembersCount || 0,
-      expiredMemberships: expiredContractsCount,
-      sessionsToday: sessionsToday || 0,
-      trainersAvailableToday: trainersAvailableToday || 0,
-      upcomingSessionsCount: upcomingSessionsCount || 0,
-      sessionsThisWeekCount: sessionsThisWeekCount || 0
+      newMembers: newRes.count,
+      sessionsToday: daily.count,
+      trainersAvailableToday: activeTrainersList ? trainersAvailableToday : null,
+      upcomingSessionsCount: upcoming.count,
+      sessionsThisWeekCount: weekly.count
     }
   } catch (error) {
     console.error('[dashboardService] Error fetching dashboard metrics:', error)

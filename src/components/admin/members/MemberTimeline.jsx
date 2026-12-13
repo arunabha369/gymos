@@ -45,9 +45,10 @@ export function MemberTimeline({ member, contracts = [], contacts = [], contacts
           <History className="w-4 h-4 text-primary" />
           Member Timeline
         </h3>
-        <span className="text-xs text-muted-foreground font-medium">{rows.length} events</span>
+        <span className="text-xs text-muted-foreground font-medium">{rows.length} {rows.length === 1 ? 'event' : 'events'}</span>
       </div>
 
+      {member?.attendanceUnavailable && <p role="alert" className="text-sm">Visit history could not be loaded.</p>}
       <div className="flex flex-wrap gap-2">
         {filters.map((f) => (
           <Button key={f.id} size="sm" variant={filter === f.id ? 'default' : 'outline'} className="h-7 text-[11px]"

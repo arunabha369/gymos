@@ -57,7 +57,8 @@ import {
   Eye,
   ChevronDown
 } from 'lucide-react'
-import { businessDate } from '@/lib/businessDate'
+import { businessDate, GYM_TIME_ZONE } from '@/lib/businessDate'
+import { gymPeriod } from '@/lib/reporting'
 import { useAuth } from '@/hooks/useAuth'
 import { canSeeMoney } from '@/lib/access'
 import { memberContracts, memberContactHistory } from '@/services/financeService'
@@ -76,11 +77,13 @@ function formatDateTime(dateStr) {
   const d = new Date(dateStr)
   if (isNaN(d.getTime())) return dateStr
   const dateFormatted = d.toLocaleDateString('en-GB', {
+    timeZone: GYM_TIME_ZONE,
     day: '2-digit',
     month: 'short',
     year: 'numeric'
   })
   const timeFormatted = d.toLocaleTimeString('en-US', {
+    timeZone: GYM_TIME_ZONE,
     hour: '2-digit',
     minute: '2-digit',
     hour12: true
@@ -177,16 +180,17 @@ export function MemberDetails() {
   const [isRegenerateQrConfirmOpen, setIsRegenerateQrConfirmOpen] = useState(false)
   const [regeneratingQr, setRegeneratingQr] = useState(false)
   const [showAllContracts, setShowAllContracts] = useState(false)
-  const [showAllAttendance, setShowAllAttendance] = useState(false)
+  const [visitLimit, setVisitLimit] = useState(5)
+  useEffect(() => { setVisitLimit(5) }, [memberId])
   // Balances per membership as the database counts them (null = could not load)
   const [contractTotals, setContractTotals] = useState({})
   const [contactHistory, setContactHistory] = useState([])
   const [contactHistoryError, setContactHistoryError] = useState(null)
   const [totalsError, setTotalsError] = useState(null)
 
-  const loadMemberData = useCallback(async () => {
+  const loadMemberData = useCallback(async ({ background = false } = {}) => {
     if (!memberId) return
-    setLoading(true)
+    if (!background) setLoading(true)
     setError(null)
 
     try {
@@ -468,10 +472,12 @@ export function MemberDetails() {
   // Calculate Attendance Stats
   const attendanceLogs = member?.attendance_logs || []
   const totalVisits = attendanceLogs.length
-  const now = new Date()
-  const visitsThisMonth = attendanceLogs.filter((l) => {
-    const d = new Date(l.check_in_time)
-    return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear()
+  const month = gymPeriod('month', todayStr)
+  const start = Date.parse(month.start)
+  const until = Date.parse(month.until)
+  const visitsThisMonth = attendanceLogs.filter(log => {
+    const at = Date.parse(log.check_in_time)
+    return at >= start && at < until
   }).length
   const lastVisitLog = attendanceLogs[0]
 
@@ -535,9 +541,9 @@ export function MemberDetails() {
       </div>
 
       {/* Profile Header Hero Card */}
-      <div className="p-6 rounded-2xl border border-border bg-card shadow-sm space-y-6">
-        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-          <div className="flex items-center gap-5">
+      <div className="p-4 sm:p-6 rounded-2xl border border-border bg-card shadow-sm space-y-6">
+        <div className="flex flex-col xl:flex-row items-start xl:items-center justify-between gap-6 [overflow-wrap:anywhere]">
+          <div className="flex min-w-0 max-w-full items-center gap-4">
             {/* Member Profile Avatar / Photo */}
             <div className="relative h-20 w-20 rounded-2xl bg-primary/20 text-primary font-bold text-2xl flex items-center justify-center border-2 border-primary/30 shrink-0 overflow-hidden shadow-inner">
               {signedPhotoUrl ? (
@@ -639,10 +645,10 @@ export function MemberDetails() {
       </div>
 
       {/* ── TWO-COLUMN INFORMATION GRID ────────────────────────────────────────── */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div className="member-panels grid grid-cols-1 xl:grid-cols-12 gap-6 [overflow-wrap:anywhere]">
 
         {/* ── LEFT COLUMN (PERSONAL DETAILS, MEMBER QR & DOCUMENTS) ────────────── */}
-        <div className="lg:col-span-5 space-y-6">
+        <div className="xl:col-span-5 min-w-0 space-y-6">
 
           {/* Personal Information Card */}
           <div className="p-5 rounded-2xl border border-border bg-card space-y-4 shadow-sm">
@@ -671,7 +677,7 @@ export function MemberDetails() {
 
               <div>
                 <span className="text-[11px] text-muted-foreground block font-medium">Email Address</span>
-                <span className="font-semibold text-foreground truncate block">{formatVal(member.email)}</span>
+                <span className="font-semibold text-foreground [overflow-wrap:anywhere] block">{formatVal(member.email)}</span>
               </div>
 
               <div>
@@ -719,11 +725,11 @@ export function MemberDetails() {
             <div
               ref={digitalPassRef}
               data-digital-pass="true"
-              className="flex flex-col items-center justify-center p-5 bg-slate-900 rounded-2xl border border-teal-500/40 text-center gap-3.5 shadow-xl text-slate-100 min-w-[320px]"
+              className="flex flex-col items-center justify-center p-5 bg-slate-900 rounded-2xl border border-teal-500/40 text-center gap-3.5 shadow-xl text-slate-100 w-full min-w-0"
               style={{ boxSizing: 'border-box' }}
             >
               {/* Gym Branding Header */}
-              <div className="w-full border-b border-slate-800 pb-3 flex items-center justify-between">
+              <div className="w-full border-b border-slate-800 pb-3 flex flex-wrap gap-2 items-center justify-between">
                 <div className="text-left space-y-1">
                   <span className="text-xs font-extrabold tracking-widest uppercase text-teal-400 block pb-0.5 leading-normal">
                     {gymSettings?.name || 'Gym Organization'}
@@ -799,7 +805,7 @@ export function MemberDetails() {
             </div>
 
             {/* QR Actions: Download, Print, Regenerate */}
-            <div className="flex items-center justify-between gap-2 pt-2 border-t border-border/40">
+            <div className="pass-controls flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-border/40">
               <div className="flex items-center gap-2">
                 <Button
                   size="sm"
@@ -845,7 +851,7 @@ export function MemberDetails() {
         </div>
 
         {/* ── RIGHT COLUMN (SUBSCRIPTIONS, PAYMENTS, ATTENDANCE & SESSIONS) ────── */}
-        <div className="lg:col-span-7 space-y-6">
+        <div className="xl:col-span-7 min-w-0 space-y-6">
 
           {/* Current Membership Contract Card */}
           <div className="p-5 rounded-2xl border border-border bg-gradient-to-br from-card via-card to-card/80 space-y-4 shadow-sm">
@@ -905,7 +911,7 @@ export function MemberDetails() {
                   )
                 })()}
 
-                <div className="flex items-center justify-end gap-2 pt-2 border-t border-border/40">
+                <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-border/40">
                   <Button
                     size="sm"
                     variant="outline"
@@ -1021,14 +1027,14 @@ export function MemberDetails() {
                     return (
                       <div className="p-3.5 rounded-xl border border-amber-500/40 bg-amber-500/10 text-amber-200 text-xs space-y-2">
                         <div className="flex items-center justify-between font-bold border-b border-amber-500/20 pb-2">
-                          <span>Member Total Outstanding Dues Summary</span>
+                          <span>Dues by plan</span>
                           <span className="font-mono text-xs font-extrabold text-amber-300">
-                            Total Outstanding: {formatCurrency(totalMemberDue)}
+                            {formatCurrency(totalMemberDue)} owed
                           </span>
                         </div>
                         <div className="space-y-1.5">
                           {contractsWithDues.map((c) => (
-                            <div key={c.id} className="flex items-center justify-between text-[11px] bg-amber-500/10 p-2 rounded-lg border border-amber-500/20">
+                            <div key={c.id} className="flex flex-wrap gap-2 items-center justify-between text-xs bg-amber-500/10 p-2 rounded-lg border border-amber-500/20">
                               <span>
                                 <strong>{c.plan_name}</strong> ({formatDate(c.start_date)} → {formatDate(c.end_date)}) — Contract Status: <strong className="uppercase font-mono">{c.status}</strong>
                               </span>
@@ -1040,7 +1046,7 @@ export function MemberDetails() {
                                     setSelectedMembershipForPayment(c)
                                     setIsRecordPaymentOpen(true)
                                   }}
-                                  className="text-[10px] h-6 px-2 bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold"
+                                  className="text-xs min-h-9 px-3 bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold"
                                 >
                                   Collect Dues
                                 </Button>
@@ -1148,7 +1154,7 @@ export function MemberDetails() {
                             </div>
 
                             {/* Financial Values Grid: Contract Value, Paid, Outstanding */}
-                            <div className="grid grid-cols-3 gap-3 p-3.5 rounded-xl bg-muted/50 dark:bg-slate-950/70 border border-border dark:border-slate-800 text-xs">
+                            <div className="contract-totals grid grid-cols-3 gap-3 p-3.5 rounded-xl bg-muted/50 dark:bg-slate-950/70 border border-border dark:border-slate-800 text-xs">
                               <div>
                                 <span className="text-[10px] text-muted-foreground dark:text-slate-400 uppercase font-bold tracking-wider block mb-0.5">Contract Value</span>
                                 <span className="font-extrabold text-foreground dark:text-white text-base font-mono">{formatCurrency(contractTotal)}</span>
@@ -1177,7 +1183,7 @@ export function MemberDetails() {
                                   {contract.payments.map((p) => (
                                     <div
                                       key={p.id}
-                                      className="flex items-center justify-between p-3 rounded-xl bg-card dark:bg-slate-950/80 border border-border dark:border-slate-800/90 hover:border-emerald-500/40 text-xs transition-all shadow-sm gap-3"
+                                      className="flex flex-wrap items-center justify-between p-3 rounded-xl bg-card dark:bg-slate-950/80 border border-border dark:border-slate-800/90 hover:border-emerald-500/40 text-xs transition-all shadow-sm gap-3"
                                     >
                                       <div className="flex items-center gap-3">
                                         <div className="flex h-7 w-7 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 shrink-0">
@@ -1266,7 +1272,12 @@ export function MemberDetails() {
               </span>
             </div>
 
-            {/* 5 SUMMARY METRICS GRID */}
+            {member.attendanceUnavailable ? (
+              <div role="alert" className="text-sm">
+                Visit history is unavailable.
+                <Button variant="link" onClick={() => loadMemberData()}>Retry</Button>
+              </div>
+            ) : <>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 p-3 rounded-xl bg-muted/30 border border-border/50 text-xs">
               <div>
                 <span className="text-[10px] text-muted-foreground block">Total Visits</span>
@@ -1301,7 +1312,7 @@ export function MemberDetails() {
             {attendanceLogs.length > 0 ? (
               <div className="space-y-2">
                 <div className="space-y-2 max-h-[340px] overflow-y-auto pr-1">
-                  {(showAllAttendance ? attendanceLogs : attendanceLogs.slice(0, 5)).map((log) => (
+                  {attendanceLogs.slice(0, visitLimit).map((log) => (
                     <div
                       key={log.id}
                       className="flex items-center justify-between p-2.5 rounded-xl border border-border/60 bg-muted/20 text-xs"
@@ -1322,7 +1333,7 @@ export function MemberDetails() {
 
                       <div className="text-right">
                         <span className="font-semibold text-foreground block">
-                          {new Date(log.check_in_time).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}
+                          {new Date(log.check_in_time).toLocaleTimeString('en-IN', { timeZone: GYM_TIME_ZONE, hour: '2-digit', minute: '2-digit', hour12: true })}
                         </span>
                         <span className="text-[11px] text-muted-foreground">
                           {log.check_out_time ? 'Checked Out' : 'Active Session'}
@@ -1337,11 +1348,11 @@ export function MemberDetails() {
                     <Button
                       variant="ghost"
                       size="sm"
-                      onClick={() => setShowAllAttendance(!showAllAttendance)}
+                      onClick={() => setVisitLimit(n => n >= totalVisits ? 5 : n + 25)}
                       className="text-xs text-primary font-bold hover:bg-primary/10 gap-1.5 h-8"
                     >
-                      <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${showAllAttendance ? 'rotate-180' : ''}`} />
-                      <span>{showAllAttendance ? 'Show Fewer Check-ins' : `View All ${attendanceLogs.length} Check-in Logs`}</span>
+                      <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${visitLimit >= totalVisits ? 'rotate-180' : ''}`} />
+                      <span>{visitLimit >= totalVisits ? 'Show fewer visits' : `Show ${Math.min(25, totalVisits - visitLimit)} more visits`}</span>
                     </Button>
                   </div>
                 )}
@@ -1349,6 +1360,7 @@ export function MemberDetails() {
             ) : (
               <p className="text-xs text-muted-foreground italic py-2">No attendance check-ins recorded yet.</p>
             )}
+            </>}
           </div>
 
           {/* Trainer History & Personal Training Sessions Card */}
@@ -1524,7 +1536,7 @@ export function MemberDetails() {
             </div>
           </div>
 
-          <div className="flex items-center justify-end gap-2 pt-2 border-t border-border/40">
+          <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-border/40">
             <Button
               variant="outline"
               size="sm"
@@ -1585,7 +1597,7 @@ export function MemberDetails() {
           }}
           member={member}
           membership={selectedMembershipForPayment || activeMembership}
-          onSuccess={loadMemberData}
+          onSuccess={() => loadMemberData({ background: true })}
         />
       )}
 

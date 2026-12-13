@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react'
+import React, { useState, useEffect } from 'react'
 import { PageHeader } from '@/components/ui/page-header'
 import { StatCard } from '@/components/ui/stat-card'
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card'
@@ -6,11 +6,11 @@ import { Button } from '@/components/ui/button'
 import { Tabs } from '@/components/ui/tabs'
 import { Skeleton } from '@/components/ui/skeleton'
 import { EmptyState } from '@/components/ui/empty-state'
-import { useToast } from '@/hooks/useToast'
-import { fetchRevenueReport, fetchAttendanceReport, fetchEnquiriesReport } from '@/services/reportService'
+import { gymPeriod, collectionBreakdown } from '@/lib/reporting'
+import { fetchAttendanceReport, fetchEnquiriesReport } from '@/services/reportService'
 import { fetchDashboardMetrics } from '@/services/dashboardService'
-import { duesSummary } from '@/services/financeService'
-import { businessDate, addDays } from '@/lib/businessDate'
+import { toPaise, fromPaise } from '@/lib/money'
+import { businessDate } from '@/lib/businessDate'
 import { fetchGymSettings } from '@/services/settingsService'
 import { formatCurrency, formatDate } from '@/lib/utils'
 import {
@@ -27,8 +27,7 @@ import {
   PieChart,
   Pie,
   Cell,
-  Tooltip,
-  Legend
+  Tooltip
 } from 'recharts'
 
 // Ocean Breeze Chart Token Colors
@@ -47,7 +46,7 @@ const CustomTooltip = ({ active, payload }) => {
       <div className="rounded-xl border border-border bg-card p-2.5 shadow-xl text-xs font-semibold text-foreground flex items-center gap-2.5">
         <span className="h-3 w-3 rounded-full shrink-0" style={{ backgroundColor: data.payload.color || data.color }} />
         <span className="text-foreground">{data.name} :</span>
-        <span className="font-extrabold text-foreground">{data.value}%</span>
+        <span className="font-extrabold text-foreground">{formatCurrency(data.payload.amount)} · {data.value.toFixed(1)}%</span>
       </div>
     )
   }
@@ -55,113 +54,64 @@ const CustomTooltip = ({ active, payload }) => {
 }
 
 export function Reports() {
-  const { toast } = useToast()
-
-  const [loading, setLoading] = useState(true)
   const [reportTab, setReportTab] = useState('overview')
   const [timeRange, setTimeRange] = useState('30D')
-
-  // Live metrics and raw logs from Supabase
-  const [metrics, setMetrics] = useState(null)
-  const [pendingDuesTotal, setPendingDuesTotal] = useState(0)
-  const [gymInfo, setGymInfo] = useState({ name: 'Your gym', phone: '—', email: '—', address: '—' })
-  const [rawPayments, setRawPayments] = useState([])
-  const [rawAttendance, setRawAttendance] = useState([])
-  const [rawEnquiries, setRawEnquiries] = useState([])
-
-  const loadReports = useCallback(async () => {
-    setLoading(true)
-    try {
-      const [dashMetrics, pmts, atts, enqs, duesList, settingsRes] = await Promise.all([
-        fetchDashboardMetrics(),
-        fetchRevenueReport(),
-        fetchAttendanceReport(),
-        fetchEnquiriesReport(),
-        duesSummary().catch(() => null),
-        fetchGymSettings()
-      ])
-
-      setMetrics(dashMetrics)
-      setRawPayments(pmts || [])
-      setRawAttendance(atts || [])
-      setRawEnquiries(enqs || [])
-
-      setPendingDuesTotal(duesList ? Number(duesList.outstanding?.amount || 0) : null)
-
-      if (settingsRes) {
-        setGymInfo({
-          name: settingsRes.name || 'Gym Organization',
-          phone: settingsRes.phone || '—',
-          email: settingsRes.email || '—',
-          address: settingsRes.address || '—'
-        })
-      }
-    } catch (err) {
-      console.error('[Reports] Error loading report data:', err)
-      toast.error('Could not load reports', err.message || 'Please try again.')
-    } finally {
-      setLoading(false)
-    }
-  }, [])
+  const [retry, setRetry] = useState(0)
+  const [result, setResult] = useState(null)
+  const today = businessDate()
+  const range = gymPeriod(timeRange, today)
+  const key = `${timeRange}-${today}-${retry}`
 
   useEffect(() => {
-    loadReports()
-  }, [loadReports])
+    let current = true
+    const period = gymPeriod(timeRange, today)
+    Promise.all([
+      fetchDashboardMetrics(period),
+      fetchAttendanceReport(period),
+      fetchEnquiriesReport(period),
+      fetchGymSettings()
+    ]).then(([metrics, attendance, leads, settings]) => {
+      if (!metrics?.owner || metrics.activePeople == null || metrics.hasMembershipsQueryError ||
+          metrics.totalMembers == null) throw new Error('Incomplete report.')
+      if (current) setResult({ key, metrics, attendance, leads, settings })
+    }).catch(() => {
+      if (current) setResult({ key, error: true })
+    })
+    return () => { current = false }
+  }, [key, timeRange, today])
+
+  if (result?.key !== key) return (
+    <div role="status" className="space-y-4">
+      <p className="text-sm text-muted-foreground">Loading reports · {range.label}</p>
+      <Skeleton className="h-28 rounded-xl" /><Skeleton className="h-56 rounded-xl" />
+    </div>
+  )
+  if (result.error) return (
+    <div role="alert" className="space-y-3">
+      <p>Could not load the complete report for {range.label}.</p>
+      <Button onClick={() => setRetry(n => n + 1)}>Retry</Button>
+    </div>
+  )
+  const { metrics, attendance, leads, settings } = result
+  const gymInfo = settings || { name: 'Your gym' }
+  const { collections, methods, dues } = metrics.owner
+  const pendingDuesTotal = dues?.outstanding?.amount ?? null
+  const colors = Object.values(OCEAN_TOKENS)
+  const paymentMethodPieData = collectionBreakdown(methods)
+    .map((item, i) => ({ ...item, color: colors[i % colors.length] }))
+  const totalPaymentsCount = collections.receipts
+  const periodCollections = collections.gross
+  const avgTransactionValue = totalPaymentsCount ? fromPaise(toPaise(periodCollections) / totalPaymentsCount) : 0
+  const { qr: qrCheckins, manual: manualCheckins } = attendance
+  const { total: totalEnquiryLeads, converted: convertedEnquiryLeads } = leads
 
   const reportTabs = [
-    { id: 'overview', label: 'Executive Overview' },
-    { id: 'revenue', label: 'Revenue & Ledger' },
-    { id: 'attendance', label: 'Attendance & Volume' },
-    { id: 'enquiries', label: 'Lead Conversion' }
+    { id: 'overview', label: 'Overview' },
+    { id: 'revenue', label: 'Collections' },
+    { id: 'attendance', label: 'Attendance' },
+    { id: 'enquiries', label: 'Leads' }
   ]
 
-  // Filter raw data based on selected time range (7D, 30D, 90D, 1Y)
-  // Ranges are whole gym days in India time, including today (7D = today and the 6 days before)
-  const rangeDays = { '7D': 7, '30D': 30, '90D': 90, '1Y': 365 }[timeRange] || 30
-  const cutoffDay = addDays(businessDate(), -(rangeDays - 1))
-  const cutoffDate = new Date(`${cutoffDay}T00:00:00+05:30`)
-
-  const filteredPayments = rawPayments.filter((p) => (p.business_date || '') >= cutoffDay)
-
-  const filteredAttendance = rawAttendance.filter((a) => {
-    if (!a.check_in_time) return true
-    return new Date(a.check_in_time) >= cutoffDate
-  })
-
-  const filteredEnquiries = rawEnquiries.filter((e) => {
-    if (!e.created_at) return true
-    return new Date(e.created_at) >= cutoffDate
-  })
-
-  // Payment Methods Breakdown
-  const paymentMethodCounts = filteredPayments.reduce((acc, curr) => {
-    const method = (curr.payment_method || 'cash').toLowerCase()
-    acc[method] = (acc[method] || 0) + 1
-    return acc
-  }, {})
-
-  const totalPaymentsCount = filteredPayments.length
-  const paymentMethodPieData = Object.entries(paymentMethodCounts).map(([method, count], idx) => {
-    const colors = [OCEAN_TOKENS.teal, OCEAN_TOKENS.sky, OCEAN_TOKENS.emerald, OCEAN_TOKENS.amber, OCEAN_TOKENS.rose]
-    return {
-      name: method.toUpperCase(),
-      value: Math.round((count / (totalPaymentsCount || 1)) * 100),
-      count,
-      color: colors[idx % colors.length]
-    }
-  })
-
-  // Financial Revenue Metrics in Period
-  const periodRevenue = filteredPayments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0)
-  const avgTransactionValue = totalPaymentsCount > 0 ? Math.round(periodRevenue / totalPaymentsCount) : 0
-
-  // Attendance Method Breakdown
-  const qrCheckins = filteredAttendance.filter((a) => a.access_method?.toLowerCase() === 'qr').length
-  const manualCheckins = filteredAttendance.length - qrCheckins
-
-  // Lead Conversion Metrics
-  const totalEnquiryLeads = filteredEnquiries.length
-  const convertedEnquiryLeads = filteredEnquiries.filter((e) => e.status === 'converted').length
   const conversionRate = totalEnquiryLeads > 0 ? ((convertedEnquiryLeads / totalEnquiryLeads) * 100).toFixed(1) : '0'
 
   const handleExportReport = () => {
@@ -174,8 +124,8 @@ export function Reports() {
       <div className="space-y-6 print:hidden">
         {/* Header */}
         <PageHeader
-          title="Business Intelligence & Reports"
-          description="Actionable business analytics and performance metrics for your gym."
+          title="Gym reports"
+          description={`${range.label} · IST`}
           actions={
             <Button size="sm" onClick={handleExportReport} className="gap-1.5 shadow-sm">
               <Printer className="w-4 h-4" />
@@ -206,29 +156,22 @@ export function Reports() {
         </div>
 
         {/* 1. EXECUTIVE KPI SUMMARY CARDS */}
-        {loading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {[...Array(4)].map((_, i) => (
-              <Skeleton key={i} className="h-28 w-full rounded-xl" />
-            ))}
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="desk-stats grid grid-cols-2 xl:grid-cols-4 gap-2 sm:gap-4">
             <StatCard
               title="Active Gym Members"
-              value={metrics?.activeMembers || 0}
-              subtext="Currently active membership subscriptions"
+              value={metrics.activePeople}
+              subtext="People with a current membership"
               icon={Users}
             />
             <StatCard
-              title={`Period Revenue (${timeRange})`}
-              value={formatCurrency(periodRevenue)}
+              title={`Collections (${timeRange})`}
+              value={formatCurrency(periodCollections)}
               subtext={`Collections recorded in last ${timeRange === '7D' ? '7 days' : timeRange === '30D' ? '30 days' : timeRange === '90D' ? '90 days' : '1 year'}`}
               icon={CreditCard}
             />
             <StatCard
               title={`Check-in Volume (${timeRange})`}
-              value={filteredAttendance.length}
+              value={attendance.total}
               subtext="Total member visits recorded"
               icon={CalendarCheck}
             />
@@ -239,33 +182,33 @@ export function Reports() {
               icon={HelpCircle}
             />
           </div>
-        )}
+
 
         {/* 2. TAB CONTENT VIEWS */}
         {reportTab === 'overview' && (
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
             {/* Payment Methods Breakdown */}
-            <Card className="lg:col-span-1 flex flex-col justify-between">
+            <Card className="min-w-0 flex flex-col justify-between">
               <CardHeader className="pb-2">
                 <CardTitle className="text-base font-semibold">Payment Methods Share</CardTitle>
-                <CardDescription className="text-xs">Revenue breakdown by payment collection method</CardDescription>
+                <CardDescription className="text-xs">Share of collections by amount</CardDescription>
               </CardHeader>
               <CardContent className="pt-2 flex-1 flex flex-col items-center justify-center">
-                {filteredPayments.length === 0 ? (
+                {totalPaymentsCount === 0 ? (
                   <EmptyState
                     icon={Layers}
                     title="No payments in period"
                     description="Payment distribution will render once transactions are recorded."
                   />
                 ) : (
-                  <div className="w-full h-56">
+                  <div className="min-w-0 w-full h-48">
                     <ResponsiveContainer width="100%" height="100%">
                       <PieChart>
                         <Pie
                           data={paymentMethodPieData}
                           cx="50%"
                           cy="50%"
-                          innerRadius={50}
+                          innerRadius={52}
                           outerRadius={75}
                           paddingAngle={4}
                           dataKey="value"
@@ -275,16 +218,23 @@ export function Reports() {
                           ))}
                         </Pie>
                         <Tooltip content={<CustomTooltip />} />
-                        <Legend verticalAlign="bottom" height={36} formatter={(val) => <span className="text-xs text-muted-foreground font-medium">{val}</span>} />
+
                       </PieChart>
                     </ResponsiveContainer>
                   </div>
                 )}
+                {totalPaymentsCount > 0 && <ul className="w-full space-y-2 mt-2 text-xs">
+                  {paymentMethodPieData.map(item => <li key={item.name} className="flex flex-wrap items-center gap-2">
+                    <span aria-hidden="true" className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: item.color }} />
+                    <span>{item.name}</span>
+                    <span className="ml-auto font-semibold">{item.value.toFixed(1)}%</span>
+                  </li>)}
+                </ul>}
               </CardContent>
             </Card>
 
             {/* Gym Operational Health Summary */}
-            <Card className="lg:col-span-2 flex flex-col">
+            <Card className="xl:col-span-2 flex flex-col">
               <CardHeader className="pb-2">
                 <CardTitle className="text-base font-semibold">Gym Operational Health Summary</CardTitle>
                 <CardDescription className="text-xs">Live facility status & subscription summary</CardDescription>
@@ -293,15 +243,15 @@ export function Reports() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="p-3.5 rounded-xl border border-border/60 bg-muted/20 flex items-center justify-between">
                     <span className="text-xs font-semibold text-foreground">Total Registered Members</span>
-                    <span className="text-sm font-bold text-primary font-mono">{metrics?.totalMembers || 0}</span>
+                    <span className="text-sm font-bold text-primary font-mono">{metrics.totalMembers}</span>
                   </div>
                   <div className="p-3.5 rounded-xl border border-border/60 bg-muted/20 flex items-center justify-between">
                     <span className="text-xs font-semibold text-foreground">Active Subscriptions</span>
-                    <span className="text-sm font-bold text-emerald-400 font-mono">{metrics?.activeMembers || 0}</span>
+                    <span className="text-sm font-bold text-emerald-400 font-mono">{metrics.activeSubscriptions}</span>
                   </div>
                   <div className="p-3.5 rounded-xl border border-border/60 bg-muted/20 flex items-center justify-between">
-                    <span className="text-xs font-semibold text-foreground">Memberships Expiring Soon (7 Days)</span>
-                    <span className="text-sm font-bold text-amber-400 font-mono">{metrics?.expiringSoon || 0}</span>
+                    <span className="text-xs font-semibold text-foreground">All current terms ending in 7 days</span>
+                    <span className="text-sm font-bold text-amber-400 font-mono">{metrics.expiringContracts}</span>
                   </div>
                   <div className="p-3.5 rounded-xl border border-border/60 bg-muted/20 flex items-center justify-between">
                     <span className="text-xs font-semibold text-foreground">Total Outstanding Dues</span>
@@ -316,14 +266,14 @@ export function Reports() {
         {reportTab === 'revenue' && (
           <Card>
             <CardHeader>
-              <CardTitle className="text-base font-semibold">Revenue & Financial Ledger Report ({timeRange})</CardTitle>
+              <CardTitle className="text-base font-semibold">Collections ({timeRange})</CardTitle>
               <CardDescription className="text-xs">Detailed transaction breakdown across recorded payments</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs space-y-1">
                   <span className="text-muted-foreground block font-medium">Total Collected ({timeRange})</span>
-                  <span className="text-xl font-extrabold text-emerald-400 font-mono block">{formatCurrency(periodRevenue)}</span>
+                  <span className="text-xl font-extrabold text-emerald-400 font-mono block">{formatCurrency(periodCollections)}</span>
                 </div>
                 <div className="p-4 rounded-xl bg-primary/10 border border-primary/20 text-xs space-y-1">
                   <span className="text-muted-foreground block font-medium">Total Transactions Recorded</span>
@@ -342,8 +292,8 @@ export function Reports() {
                     <div key={item.name} className="p-3 rounded-xl border border-border bg-card flex items-center justify-between text-xs">
                       <span className="font-bold text-foreground">{item.name}</span>
                       <div className="text-right">
-                        <span className="font-extrabold text-primary block font-mono">{item.value}%</span>
-                        <span className="text-[10px] text-muted-foreground">{item.count} Transactions</span>
+                        <span className="font-extrabold text-primary block font-mono">{item.value.toFixed(1)}%</span>
+                        <span className="text-[10px] text-muted-foreground">{formatCurrency(item.amount)} · {item.count} {item.count === 1 ? 'receipt' : 'receipts'}</span>
                       </div>
                     </div>
                   ))}
@@ -357,13 +307,13 @@ export function Reports() {
           <Card>
             <CardHeader>
               <CardTitle className="text-base font-semibold">Attendance & Member Volume Report ({timeRange})</CardTitle>
-              <CardDescription className="text-xs">Facility entry volume and check-in access methods</CardDescription>
+              <CardDescription className="text-xs">{range.label} · IST · Other methods {attendance.other}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="p-4 rounded-xl bg-sky-500/10 border border-sky-500/20 text-xs space-y-1">
                   <span className="text-muted-foreground block font-medium">Total Check-ins ({timeRange})</span>
-                  <span className="text-xl font-extrabold text-sky-400 font-mono block">{filteredAttendance.length}</span>
+                  <span className="text-xl font-extrabold text-sky-400 font-mono block">{attendance.total}</span>
                 </div>
                 <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs space-y-1">
                   <span className="text-muted-foreground block font-medium">QR Pass Check-ins</span>
@@ -415,8 +365,8 @@ export function Reports() {
           </div>
           <div className="text-right">
             <span className="text-sm font-black uppercase tracking-widest text-emerald-700 block">EXECUTIVE PERFORMANCE REPORT</span>
-            <span className="text-xs font-bold text-slate-700 block mt-1">Period: {timeRange === '7D' ? 'Last 7 Days' : timeRange === '30D' ? 'Last 30 Days' : timeRange === '90D' ? 'Last 90 Days' : 'Last 1 Year'} ({timeRange})</span>
-            <span className="text-[11px] text-slate-500 block">Generated: {formatDate(new Date().toISOString())}</span>
+            <span className="text-xs font-bold text-slate-700 block mt-1">{range.label} · IST</span>
+            <span className="text-[11px] text-slate-500 block">Generated: {formatDate(today)}</span>
           </div>
         </div>
 
@@ -426,17 +376,17 @@ export function Reports() {
           <div className="grid grid-cols-4 gap-4 pt-1">
             <div className="p-3 border border-slate-300 rounded-lg bg-slate-50">
               <span className="text-[11px] text-slate-600 font-bold uppercase block">Active Gym Members</span>
-              <span className="text-xl font-extrabold text-slate-900 block font-mono">{metrics?.activeMembers || 0}</span>
+              <span className="text-xl font-extrabold text-slate-900 block font-mono">{metrics.activePeople}</span>
               <span className="text-[10px] text-slate-500 block">Currently active subscriptions</span>
             </div>
             <div className="p-3 border border-slate-300 rounded-lg bg-slate-50">
-              <span className="text-[11px] text-slate-600 font-bold uppercase block">Period Revenue ({timeRange})</span>
-              <span className="text-xl font-extrabold text-emerald-700 block font-mono">{formatCurrency(periodRevenue)}</span>
-              <span className="text-[10px] text-slate-500 block">Total revenue collected</span>
+              <span className="text-[11px] text-slate-600 font-bold uppercase block">Collections ({timeRange})</span>
+              <span className="text-xl font-extrabold text-emerald-700 block font-mono">{formatCurrency(periodCollections)}</span>
+              <span className="text-[10px] text-slate-500 block">Confirmed receipts</span>
             </div>
             <div className="p-3 border border-slate-300 rounded-lg bg-slate-50">
               <span className="text-[11px] text-slate-600 font-bold uppercase block">Check-in Volume ({timeRange})</span>
-              <span className="text-xl font-extrabold text-slate-900 block font-mono">{filteredAttendance.length}</span>
+              <span className="text-xl font-extrabold text-slate-900 block font-mono">{attendance.total}</span>
               <span className="text-[10px] text-slate-500 block font-mono">Total member visits</span>
             </div>
             <div className="p-3 border border-slate-300 rounded-lg bg-slate-50">
@@ -449,11 +399,11 @@ export function Reports() {
 
         {/* Section 2: Financial Revenue & Payment Channel Analysis */}
         <div className="space-y-2 pt-2">
-          <h2 className="text-sm font-bold uppercase tracking-wider text-slate-800 border-b border-slate-200 pb-1">2. Financial Revenue & Payment Methods Analysis</h2>
+          <h2 className="text-sm font-bold uppercase tracking-wider text-slate-800 border-b border-slate-200 pb-1">2. Collections by method</h2>
           <div className="grid grid-cols-3 gap-4 pt-1">
             <div className="p-3 border border-slate-200 rounded-lg">
-              <span className="text-[11px] text-slate-600 block">Total Revenue Collected ({timeRange})</span>
-              <span className="text-lg font-bold text-slate-900 font-mono">{formatCurrency(periodRevenue)}</span>
+              <span className="text-[11px] text-slate-600 block">Total collected ({timeRange})</span>
+              <span className="text-lg font-bold text-slate-900 font-mono">{formatCurrency(periodCollections)}</span>
             </div>
             <div className="p-3 border border-slate-200 rounded-lg">
               <span className="text-[11px] text-slate-600 block">Total Transactions Recorded</span>
@@ -476,15 +426,12 @@ export function Reports() {
             </thead>
             <tbody>
               {paymentMethodPieData.map((item) => {
-                const methodAmount = filteredPayments
-                  .filter((p) => (p.payment_method || 'cash').toLowerCase() === item.name.toLowerCase())
-                  .reduce((sum, p) => sum + (Number(p.amount) || 0), 0)
                 return (
                   <tr key={item.name} className="border-b border-slate-200">
                     <td className="p-2 font-bold border-r border-slate-200 text-slate-900">{item.name}</td>
                     <td className="p-2 border-r border-slate-200 text-center font-mono">{item.count}</td>
-                    <td className="p-2 border-r border-slate-200 text-center font-mono">{item.value}%</td>
-                    <td className="p-2 text-right font-bold font-mono text-emerald-800">{formatCurrency(methodAmount)}</td>
+                    <td className="p-2 border-r border-slate-200 text-center font-mono">{item.value.toFixed(1)}%</td>
+                    <td className="p-2 text-right font-bold font-mono text-emerald-800">{formatCurrency(item.amount)}</td>
                   </tr>
                 )
               })}
@@ -498,15 +445,15 @@ export function Reports() {
           <div className="grid grid-cols-2 gap-4 pt-1">
             <div className="p-3 border border-slate-300 rounded-lg flex justify-between items-center">
               <span className="font-semibold text-slate-700">Total Registered Members</span>
-              <span className="font-bold text-slate-900 text-base font-mono">{metrics?.totalMembers || 0}</span>
+              <span className="font-bold text-slate-900 text-base font-mono">{metrics.totalMembers}</span>
             </div>
             <div className="p-3 border border-slate-300 rounded-lg flex justify-between items-center">
               <span className="font-semibold text-slate-700">Active Subscriptions</span>
-              <span className="font-bold text-emerald-700 text-base font-mono">{metrics?.activeMembers || 0}</span>
+              <span className="font-bold text-emerald-700 text-base font-mono">{metrics.activeSubscriptions}</span>
             </div>
             <div className="p-3 border border-slate-300 rounded-lg flex justify-between items-center">
-              <span className="font-semibold text-slate-700">Memberships Expiring Soon (7 Days)</span>
-              <span className="font-bold text-amber-700 text-base font-mono">{metrics?.expiringSoon || 0}</span>
+              <span className="font-semibold text-slate-700">All current terms ending in 7 days</span>
+              <span className="font-bold text-amber-700 text-base font-mono">{metrics.expiringContracts}</span>
             </div>
             <div className="p-3 border border-slate-300 rounded-lg flex justify-between items-center bg-rose-50 border-rose-200">
               <span className="font-semibold text-rose-900">Total Outstanding Dues</span>
@@ -520,8 +467,8 @@ export function Reports() {
           <h2 className="text-sm font-bold uppercase tracking-wider text-slate-800 border-b border-slate-200 pb-1">4. Attendance Entry & Facility Access Volume</h2>
           <div className="grid grid-cols-3 gap-4 pt-1">
             <div className="p-3 border border-slate-200 rounded-lg">
-              <span className="text-[11px] text-slate-600 block">Total Entry Visits ({timeRange})</span>
-              <span className="text-lg font-bold text-slate-900 font-mono">{filteredAttendance.length}</span>
+              <span className="text-[11px] text-slate-600 block">Total visits (incl. {attendance.other} other)</span>
+              <span className="text-lg font-bold text-slate-900 font-mono">{attendance.total}</span>
             </div>
             <div className="p-3 border border-slate-200 rounded-lg">
               <span className="text-[11px] text-slate-600 block">Digital QR Pass Check-ins</span>
