@@ -57,6 +57,11 @@ import {
   Eye,
   ChevronDown
 } from 'lucide-react'
+import { businessDate } from '@/lib/businessDate'
+import { useAuth } from '@/hooks/useAuth'
+import { canSeeMoney } from '@/lib/access'
+import { memberContracts } from '@/services/financeService'
+import { isCashIn } from '@/lib/money'
 
 function formatVal(val) {
   if (!val || val === '' || val === 'undefined' || val === 'null') {
@@ -87,6 +92,7 @@ export function MemberDetails() {
   const navigate = useNavigate()
   const { toast } = useToast()
 
+  const { profile } = useAuth()
   const [loading, setLoading] = useState(true)
   const [member, setMember] = useState(null)
   const [error, setError] = useState(null)
@@ -142,7 +148,7 @@ export function MemberDetails() {
       toast.error('Invalid Phone', 'The phone number format is invalid.')
       return
     }
-    const gymName = gymSettings?.name || 'Akarsh Gym'
+    const gymName = gymSettings?.name || 'Your gym'
     const text = encodeURIComponent(`Hi ${member.full_name}, this is ${gymName}.`)
     window.open(`https://wa.me/${normalized}?text=${text}`, '_blank', 'noopener,noreferrer')
   }
@@ -152,7 +158,7 @@ export function MemberDetails() {
       toast.error('No Email Address', 'This member does not have a registered email address.')
       return
     }
-    const gymName = gymSettings?.name || 'Akarsh Gym'
+    const gymName = gymSettings?.name || 'Your gym'
     const subject = encodeURIComponent(`Regarding Your Gym Membership - ${gymName}`)
     const body = encodeURIComponent(`Hi ${member.full_name},\n\n`)
     window.location.href = `mailto:${member.email}?subject=${subject}&body=${body}`
@@ -171,6 +177,9 @@ export function MemberDetails() {
   const [regeneratingQr, setRegeneratingQr] = useState(false)
   const [showAllContracts, setShowAllContracts] = useState(false)
   const [showAllAttendance, setShowAllAttendance] = useState(false)
+  // Balances per membership as the database counts them (null = could not load)
+  const [contractTotals, setContractTotals] = useState({})
+  const [totalsError, setTotalsError] = useState(null)
 
   const loadMemberData = useCallback(async () => {
     if (!memberId) return
@@ -184,6 +193,20 @@ export function MemberDetails() {
         setMember(null)
       } else {
         setMember(data)
+        if (canSeeMoney(profile?.role)) {
+          memberContracts(data.id)
+            .then((rows) => {
+              const map = {}
+              ;(rows || []).forEach((c) => { map[c.membership_id] = c })
+              setContractTotals(map)
+              setTotalsError(null)
+            })
+            .catch((e) => {
+              console.error('[MemberDetails] balances:', e)
+              setContractTotals({})
+              setTotalsError('Balances could not be loaded. Amounts below may be incomplete.')
+            })
+        }
         // Ensure valid QR Token
         const token = await getOrGenerateMemberQrToken(data)
         setQrToken(token)
@@ -202,7 +225,7 @@ export function MemberDetails() {
     } finally {
       setLoading(false)
     }
-  }, [memberId])
+  }, [memberId, profile?.role])
 
   useEffect(() => {
     loadMemberData()
@@ -380,7 +403,7 @@ export function MemberDetails() {
   }
 
   // ── STRICT LIFECYCLE EVALUATION FOR MEMBER CONTRACTS ─────────────────
-  const todayStr = new Date().toISOString().split('T')[0]
+  const todayStr = businessDate()
   const rawMemberships = Array.isArray(member?.memberships) ? member.memberships : []
 
   // Sort chronologically ascending to evaluate sequence transitions
@@ -828,16 +851,21 @@ export function MemberDetails() {
               )}
             </div>
 
+            {totalsError && (
+              <p className="text-[11px] text-amber-400 mb-2">{totalsError}</p>
+            )}
             {activeMembership ? (
               <div className="space-y-3">
                 {(() => {
-                  const activeContractPrice = Number(activeMembership.price_paid || activeMembership.membership_plans?.price || 0)
-                  const linkedPayments = (member?.payments || []).filter((p) => p.membership_id === activeMembership.id)
-                  const activePaidTotal = linkedPayments.length > 0
-                    ? linkedPayments.reduce((sum, p) => sum + Number(p.amount || 0), 0)
-                    : (member?.payments || []).reduce((sum, p) => sum + Number(p.amount || 0), 0)
+                  const ct = contractTotals[activeMembership.id]
+                  const activeContractPrice = ct ? Number(ct.agreed_total) : Number(activeMembership.price_paid || 0)
+                  const activePaidTotal = ct
+                    ? Number(ct.received)
+                    : (member?.payments || [])
+                      .filter((p) => p.membership_id === activeMembership.id && isCashIn(p.status))
+                      .reduce((sum, p) => sum + Number(p.amount || 0), 0)
 
-                  const activeDueAmount = Math.max(0, activeContractPrice - activePaidTotal)
+                  const activeDueAmount = ct ? Math.max(0, Number(ct.outstanding)) : Math.max(0, activeContractPrice - activePaidTotal)
                   const isPaidInFull = activeDueAmount === 0 && activeContractPrice > 0
 
                   return (
@@ -911,8 +939,11 @@ export function MemberDetails() {
                 if (!m.start_date || !m.end_date) return
                 // Group payments strictly by membership_id
                 const contractPayments = payments.filter((p) => p.membership_id === m.id)
-                const pricePaid = Number(m.price_paid || m.membership_plans?.price || 0)
-                const totalPaid = contractPayments.reduce((sum, p) => sum + Number(p.amount || 0), 0)
+                const ct = contractTotals[m.id]
+                const pricePaid = ct ? Number(ct.agreed_total) : Number(m.price_paid || 0)
+                const totalPaid = ct
+                  ? Number(ct.received)
+                  : contractPayments.filter((p) => isCashIn(p.status)).reduce((sum, p) => sum + Number(p.amount || 0), 0)
 
                 map.set(m.id, {
                   id: m.id,
@@ -938,7 +969,7 @@ export function MemberDetails() {
                     start_date: m.start_date,
                     end_date: m.end_date,
                     price_paid: Number(m.price_paid || 0),
-                    calculated_total_paid: Number(p.amount || 0),
+                    calculated_total_paid: isCashIn(p.status) ? Number(p.amount || 0) : 0,
                     status: 'active',
                     created_at: p.paid_at || p.created_at,
                     type: 'Membership',
@@ -1533,8 +1564,8 @@ export function MemberDetails() {
             setIsRecordPaymentOpen(false)
             setSelectedMembershipForPayment(null)
           }}
-          targetMember={member}
-          targetMembership={selectedMembershipForPayment || activeMembership}
+          member={member}
+          membership={selectedMembershipForPayment || activeMembership}
           onSuccess={loadMemberData}
         />
       )}

@@ -24,6 +24,7 @@ import {
   Sparkles,
   RefreshCw
 } from 'lucide-react'
+import { businessDate } from '@/lib/businessDate'
 
 export function TrainerFormModal({ isOpen, onClose, trainer = null, onSuccess }) {
   const { toast } = useToast()
@@ -51,7 +52,7 @@ export function TrainerFormModal({ isOpen, onClose, trainer = null, onSuccess })
     expertise: '',
     certifications: '',
     availability: '',
-    joining_date: new Date().toISOString().split('T')[0],
+    joining_date: businessDate(),
     experience_years: '3',
     profile_photo: '',
     status: 'active',
@@ -73,7 +74,7 @@ export function TrainerFormModal({ isOpen, onClose, trainer = null, onSuccess })
         expertise: trainer.expertise || '',
         certifications: trainer.certifications || '',
         availability: trainer.availability || '',
-        joining_date: trainer.joining_date || new Date().toISOString().split('T')[0],
+        joining_date: trainer.joining_date || businessDate(),
         experience_years: trainer.experience_years !== undefined ? String(trainer.experience_years) : '3',
         profile_photo: trainer.profile_photo || '',
         status: trainer.status || 'active',
@@ -96,7 +97,7 @@ export function TrainerFormModal({ isOpen, onClose, trainer = null, onSuccess })
         expertise: 'Hypertrophy, Functional Fitness, Bodybuilding',
         certifications: 'ACE Certified Personal Trainer, CPR/AED',
         availability: 'Mon-Fri: 6:00 AM - 12:00 PM, Sat: 8:00 AM - 1:00 PM',
-        joining_date: new Date().toISOString().split('T')[0],
+        joining_date: businessDate(),
         experience_years: '3',
         profile_photo: '',
         status: 'active',

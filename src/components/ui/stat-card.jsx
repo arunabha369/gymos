@@ -10,10 +10,17 @@ export function StatCard({
   isPositive = true,
   subtext,
   icon: Icon,
-  className
+  className,
+  onClick
 }) {
   return (
-    <Card className={cn('relative overflow-hidden hover:border-primary/40 transition-all group bg-card border-border', className)}>
+    <Card
+      className={cn('relative overflow-hidden hover:border-primary/40 transition-all group bg-card border-border', onClick && 'cursor-pointer', className)}
+      onClick={onClick}
+      role={onClick ? 'button' : undefined}
+      tabIndex={onClick ? 0 : undefined}
+      onKeyDown={onClick ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick() } } : undefined}
+    >
       <CardContent className="p-4 sm:p-5 flex flex-col justify-between h-full">
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider truncate">{title}</span>

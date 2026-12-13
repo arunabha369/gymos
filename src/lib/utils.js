@@ -9,11 +9,15 @@ export function formatCurrency(amount) {
   if (amount === undefined || amount === null || isNaN(Number(amount))) {
     return '₹0'
   }
+  // Keeps paise when present (₹1,250.50); whole rupees show without decimals (₹3,000)
+  const n = Number(amount)
+  const hasPaise = Math.round(Math.abs(n) * 100) % 100 !== 0
   return new Intl.NumberFormat('en-IN', {
     style: 'currency',
     currency: 'INR',
-    maximumFractionDigits: 0
-  }).format(Number(amount))
+    minimumFractionDigits: hasPaise ? 2 : 0,
+    maximumFractionDigits: 2
+  }).format(n)
 }
 
 export function formatDate(dateString) {

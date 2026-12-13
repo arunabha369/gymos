@@ -8,6 +8,8 @@ import { fetchPlans } from '@/services/planService'
 import { renewMembership } from '@/services/membershipService'
 import { fetchMembershipFinancialSummary } from '@/services/paymentService'
 import { formatDate, formatCurrency } from '@/lib/utils'
+import { businessDate, planEndDate, renewalStartDate } from '@/lib/businessDate'
+import { newRequestKey } from '@/lib/finance'
 import { RefreshCw, ShieldCheck, AlertTriangle, CreditCard, CheckCircle2 } from 'lucide-react'
 
 function getEffectiveDurationDays(plan) {
@@ -45,43 +47,25 @@ export function RenewMembershipModal({ isOpen, onClose, member = null, currentMe
   const [paymentMethod, setPaymentMethod] = useState('cash')
   const [transactionRef, setTransactionRef] = useState('')
   const [currentOutstanding, setCurrentOutstanding] = useState(0)
+  const [requestKey, setRequestKey] = useState(() => newRequestKey('renew'))
 
   const calculateNewEndDate = (startStr, durationDays) => {
     if (!startStr) return
-    const parts = startStr.split('-')
-    if (parts.length === 3) {
-      const year = parseInt(parts[0], 10)
-      const month = parseInt(parts[1], 10) - 1
-      const day = parseInt(parts[2], 10)
-      const d = new Date(year, month, day)
-      d.setDate(d.getDate() + Number(durationDays || 30))
-
-      const yyyy = d.getFullYear()
-      const mm = String(d.getMonth() + 1).padStart(2, '0')
-      const dd = String(d.getDate()).padStart(2, '0')
-      setEndDate(`${yyyy}-${mm}-${dd}`)
-    }
+    setEndDate(planEndDate(startStr, durationDays || 30))
   }
 
   useEffect(() => {
     async function initRenewalData() {
       if (!isOpen) return
       setLoading(true)
+      setRequestKey(newRequestKey('renew'))
       try {
         const list = await fetchPlans({ status: 'active' })
         setPlans(list)
 
         // Calculate default start date: Day after current contract end_date
-        let defaultStart = new Date().toISOString().split('T')[0]
-        if (activeMs?.end_date) {
-          const curExp = new Date(activeMs.end_date)
-          const dayAfter = new Date(curExp)
-          dayAfter.setDate(dayAfter.getDate() + 1)
-          const yyyy = dayAfter.getFullYear()
-          const mm = String(dayAfter.getMonth() + 1).padStart(2, '0')
-          const dd = String(dayAfter.getDate()).padStart(2, '0')
-          defaultStart = `${yyyy}-${mm}-${dd}`
-        }
+        // The day after the current term ends, or today if that term has lapsed
+        const defaultStart = renewalStartDate(activeMs?.end_date || null, businessDate())
         setStartDate(defaultStart)
 
         // Fetch real-time outstanding due for current membership contract
@@ -155,11 +139,13 @@ export function RenewMembershipModal({ isOpen, onClose, member = null, currentMe
       return
     }
 
+    if (loading) return
     setLoading(true)
 
     try {
-      await renewMembership({
-        membershipId: currentMembership?.id,
+      const result = await renewMembership({
+        requestKey,
+        membershipId: activeMs?.id,
         memberId: member.id,
         planId: selectedPlanId,
         startDate,
@@ -170,14 +156,13 @@ export function RenewMembershipModal({ isOpen, onClose, member = null, currentMe
         transactionRef
       })
 
-      const todayStr = new Date().toISOString().split('T')[0]
-      const isScheduled = startDate > todayStr
-
+      const isScheduled = (result?.start_date || startDate) > businessDate()
+      const owed = formatCurrency(result?.balance?.outstanding || 0)
       toast.success(
-        isScheduled ? 'Renewal Contract Scheduled' : 'Membership Renewed',
+        isScheduled ? 'Renewal saved' : 'Membership renewed',
         isScheduled
-          ? `Renewal contract scheduled starting ${formatDate(startDate)}. Current active contract remains active until ${formatDate(currentMembership?.end_date)}.`
-          : `Successfully renewed membership for ${member.full_name}.`
+          ? `New term starts ${formatDate(result?.start_date || startDate)}; the current one runs until ${formatDate(activeMs?.end_date)}. Still owed on the new term: ${owed}.`
+          : `${member.full_name} renewed. Still owed on the new term: ${owed}.`
       )
       if (onSuccess) onSuccess()
       onClose()
@@ -191,7 +176,7 @@ export function RenewMembershipModal({ isOpen, onClose, member = null, currentMe
 
   const currentPlanName = activeMs?.membership_plans?.name || activeMs?.plan_name || 'Current Membership'
   const currentExpiryText = activeMs?.end_date ? formatDate(activeMs.end_date) : 'Expired / None'
-  const todayStr = new Date().toISOString().split('T')[0]
+  const todayStr = businessDate()
   const isEarlyRenewal = startDate > todayStr && (activeMs?.status === 'active' || !activeMs?.status)
 
   return (

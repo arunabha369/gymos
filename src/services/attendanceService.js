@@ -1,5 +1,8 @@
 import { supabase } from '@/lib/supabase'
 import { getCurrentStaffName } from '@/services/settingsService'
+import { formatBusinessDate } from '@/lib/businessDate'
+import { memberEntitlement } from '@/services/financeService'
+import { financeErrorMessage } from '@/lib/finance'
 
 /**
  * Attendance Service - Production Attendance Foundation for GymOS
@@ -127,140 +130,57 @@ export async function validateMemberCheckIn(memberId) {
       }
     }
 
-    // 4. Fetch Member's Memberships
-    const { data: memberships, error: msErr } = await supabase
-      .from('memberships')
-      .select(`
-        id,
-        status,
-        start_date,
-        end_date,
-        price_paid,
-        membership_plans (id, name, price)
-      `)
-      .eq('member_id', memberId)
-      .order('end_date', { ascending: false })
-
-    if (msErr) {
-      console.error('[attendanceService] Error querying member memberships:', msErr)
+    // 4. Ask the database which term covers today (India time). The same rule is used
+    //    everywhere, so check-in, the member page and the dashboard always agree.
+    let ent
+    try {
+      ent = await memberEntitlement(memberId)
+    } catch (err) {
+      console.error('[attendanceService] entitlement check failed:', err)
       return {
         valid: false,
         code: 'DATABASE_ERROR',
-        message: 'Could not fetch member subscription data from database.'
-      }
-    }
-
-    if (!memberships || memberships.length === 0) {
-      return {
-        valid: false,
-        code: 'NO_MEMBERSHIP',
-        message: `${member.full_name} has no membership contract assigned.`,
+        message: financeErrorMessage(err) || 'Could not check this membership right now.',
         member
       }
     }
 
-    // Evaluate cancelled / suspended contract statuses
-    const activeOrPending = memberships.filter((m) => m.status === 'active' || m.status === 'pending')
-
-    if (activeOrPending.length === 0) {
-      const allCancelled = memberships.every((m) => m.status === 'cancelled')
-      if (allCancelled) {
-        return {
-          valid: false,
-          code: 'MEMBERSHIP_CANCELLED',
-          message: 'Member membership contract has been cancelled.',
-          member
-        }
+    if (!ent.eligible) {
+      const messages = {
+        NO_MEMBERSHIP: `${member.full_name} has no membership assigned.`,
+        EXPIRED: `Membership ended on ${formatBusinessDate(ent.last_end_date)}. Renew it to check in.`,
+        NOT_STARTED: ent.next_term
+          ? `The new membership starts on ${formatBusinessDate(ent.next_term.start_date)}.`
+          : 'The membership has not started yet.',
+        CANCELLED: 'This membership was cancelled.',
+        PENDING_ACTIVATION: 'This membership is waiting to be activated.',
+        UNPAID_BLOCK: 'This gym does not allow check-in while an instalment is overdue. Collect the payment first.'
       }
-
-      const allSuspended = memberships.every((m) => m.status === 'suspended')
-      if (allSuspended) {
-        return {
-          valid: false,
-          code: 'MEMBERSHIP_SUSPENDED',
-          message: 'Member membership contract is currently suspended.',
-          member
-        }
-      }
-    }
-
-    // Validate active contract date boundaries against today's local date (YYYY-MM-DD)
-    const todayStr = new Date().toISOString().split('T')[0]
-
-    const validTodayMemberships = activeOrPending.filter((m) => {
-      const start = m.start_date
-      const end = m.end_date
-      return start <= todayStr && end >= todayStr
-    })
-
-    if (validTodayMemberships.length === 0) {
-      const latestEnd = memberships[0]?.end_date
-      const earliestStart = memberships[memberships.length - 1]?.start_date
-
-      if (latestEnd && latestEnd < todayStr) {
-        return {
-          valid: false,
-          code: 'MEMBERSHIP_EXPIRED',
-          message: `Membership contract expired on ${latestEnd}. Please renew contract to check in.`,
-          member
-        }
-      }
-
-      if (earliestStart && earliestStart > todayStr) {
-        return {
-          valid: false,
-          code: 'MEMBERSHIP_NOT_STARTED',
-          message: `Membership contract does not start until ${earliestStart}.`,
-          member
-        }
-      }
-
+      const legacyCode = {
+        EXPIRED: 'MEMBERSHIP_EXPIRED',
+        NOT_STARTED: 'MEMBERSHIP_NOT_STARTED',
+        CANCELLED: 'MEMBERSHIP_CANCELLED'
+      }[ent.code] || ent.code
       return {
         valid: false,
-        code: 'NO_VALID_MEMBERSHIP',
-        message: 'No active and valid membership plan available for today.',
-        member
-      }
-    }
-
-    // 5. Multiple Memberships Resolution
-    let selectedMembership = null
-    if (validTodayMemberships.length === 1) {
-      selectedMembership = validTodayMemberships[0]
-    } else {
-      const strictlyActive = validTodayMemberships.filter((m) => m.status === 'active')
-
-      if (strictlyActive.length === 1) {
-        selectedMembership = strictlyActive[0]
-      } else if (strictlyActive.length > 1) {
-        // Check for ambiguous identical active memberships
-        const first = strictlyActive[0]
-        const second = strictlyActive[1]
-        const isIdentical = first.membership_plans?.id === second.membership_plans?.id &&
-                            first.start_date === second.start_date &&
-                            first.end_date === second.end_date
-
-        if (isIdentical) {
-          return {
-            valid: false,
-            code: 'AMBIGUOUS_MEMBERSHIP',
-            message: 'Multiple ambiguous active memberships found. Cannot resolve authorizing contract.',
-            member,
-            candidateMemberships: strictlyActive
-          }
-        }
-
-        // Select active membership with furthest end_date
-        selectedMembership = strictlyActive.sort((a, b) => b.end_date.localeCompare(a.end_date))[0]
-      } else {
-        selectedMembership = validTodayMemberships[0]
+        code: legacyCode,
+        message: messages[ent.code] || `Check-in is not allowed (${ent.code}).`,
+        member,
+        entitlement: ent
       }
     }
 
     return {
       valid: true,
       member,
-      membership: selectedMembership
+      membership: {
+        id: ent.current_term.id,
+        start_date: ent.current_term.start_date,
+        end_date: ent.current_term.end_date,
+        membership_plans: { name: ent.current_term.plan_name }
+      },
+      unpaidWarning: ent.unpaid_warning ? (ent.unpaid_amount != null ? Number(ent.unpaid_amount) : true) : null,
+      entitlement: ent
     }
 
   } catch (error) {

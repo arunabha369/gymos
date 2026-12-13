@@ -1,3 +1,4 @@
+import { businessDate } from '@/lib/businessDate'
 // Small CSV helper used by the Members, Payments and Attendance pages.
 // Opens cleanly in Excel and Google Sheets (UTF-8 with BOM, quoted cells).
 
@@ -29,7 +30,7 @@ export function downloadCsv(filename, rows, columns) {
 }
 
 export function stamp() {
-  return new Date().toISOString().slice(0, 10)
+  return businessDate()
 }
 
 export function localDateTime(value) {

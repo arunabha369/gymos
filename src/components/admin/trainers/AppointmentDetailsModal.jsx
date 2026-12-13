@@ -39,6 +39,7 @@ import {
   ShieldCheck,
   Dumbbell
 } from 'lucide-react'
+import { businessDate } from '@/lib/businessDate'
 
 export function AppointmentDetailsModal({
   isOpen,
@@ -105,7 +106,7 @@ export function AppointmentDetailsModal({
   useEffect(() => {
     if (appointment) {
       setRescheduleData({
-        appointment_date: appointment.appointment_date || new Date().toISOString().split('T')[0],
+        appointment_date: appointment.appointment_date || businessDate(),
         start_time: appointment.start_time || '10:00',
         end_time: appointment.end_time || '11:00',
         trainer_id: appointment.trainer_id || ''

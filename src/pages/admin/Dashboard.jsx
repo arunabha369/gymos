@@ -22,6 +22,7 @@ import {
   fetchRecentEnquiries
 } from '@/services/dashboardService'
 import { formatCurrency, formatDate } from '@/lib/utils'
+import { businessDate } from '@/lib/businessDate'
 import { ENQUIRY_STATUS_CONFIG } from '@/lib/constants'
 import { useNavigate } from 'react-router-dom'
 import {
@@ -68,6 +69,7 @@ const CustomTooltip = ({ active, payload }) => {
 
 export function Dashboard() {
   const { profile } = useAuth()
+  const navigate = useNavigate()
   const showMoney = canSeeMoney(profile?.role)
   const { toast } = useToast()
 
@@ -179,7 +181,7 @@ export function Dashboard() {
       header: 'Action',
       accessorKey: 'action',
       render: (row) => {
-        const todayStr = new Date().toISOString().split('T')[0]
+        const todayStr = businessDate()
         const isScheduled = row.start_date > todayStr
 
         if (isScheduled) {
@@ -253,29 +255,30 @@ export function Dashboard() {
           />
           <StatCard
             title="Expiring Soon"
-            value={metrics?.expiringSoon || 0}
-            subtext="Expires within next 7 days"
+            value={metrics?.expiringWithoutRenewal ?? metrics?.expiringSoon ?? 0}
+            subtext="Ends in 7 days, not yet renewed"
             icon={Clock}
           />
           <StatCard
             title="Today Check-ins"
             value={metrics?.todayAttendance || 0}
-            subtext="Recorded check-ins today"
+            subtext={`${metrics?.insideNow || 0} inside now · ${metrics?.uniqueVisitorsToday || 0} people today`}
             icon={CalendarCheck}
           />
           {showMoney && (
             <>
           <StatCard
-            title="Monthly Revenue"
-            value={formatCurrency(metrics?.monthlyRevenue || 0)}
-            subtext="Collected this month"
+            title="Collected This Month"
+            value={metrics?.monthlyRevenue == null ? '—' : formatCurrency(metrics.monthlyRevenue)}
+            subtext={metrics?.moneyError ? 'Could not load money figures' : `Today ${formatCurrency(metrics?.collectedToday || 0)} · paid and part-paid receipts`}
             icon={CreditCard}
           />
           <StatCard
-            title="Pending Dues"
-            value={formatCurrency(metrics?.pendingDues || 0)}
-            subtext="Outstanding member dues"
+            title="Due Now"
+            value={metrics?.actionableDues == null ? '—' : formatCurrency(metrics.actionableDues)}
+            subtext={metrics?.actionableDues == null ? 'Could not load dues' : `${metrics.actionablePeople} people · ${formatCurrency(metrics.pendingDues)} owed in total`}
             icon={AlertCircle}
+            onClick={() => navigate('/follow-ups')}
           />
             </>
           )}

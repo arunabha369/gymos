@@ -21,6 +21,7 @@ const MemberDetails = page(() => import('@/pages/admin/MemberDetails'), 'MemberD
 const MembershipPlans = page(() => import('@/pages/admin/MembershipPlans'), 'MembershipPlans')
 const Attendance = page(() => import('@/pages/admin/Attendance'), 'Attendance')
 const Payments = page(() => import('@/pages/admin/Payments'), 'Payments')
+const FollowUps = page(() => import('@/pages/admin/FollowUps'), 'FollowUps')
 const Trainers = page(() => import('@/pages/admin/Trainers'), 'Trainers')
 const Appointments = page(() => import('@/pages/admin/Appointments'), 'Appointments')
 const Enquiries = page(() => import('@/pages/admin/Enquiries'), 'Enquiries')
@@ -57,6 +58,7 @@ function AdminLayout() {
           <Route path="/membership-plans" element={guarded('/membership-plans', <MembershipPlans />)} />
           <Route path="/attendance" element={guarded('/attendance', <Attendance />)} />
           <Route path="/payments" element={guarded('/payments', <Payments />)} />
+          <Route path="/follow-ups" element={guarded('/follow-ups', <FollowUps />)} />
           <Route path="/trainers" element={guarded('/trainers', <Trainers />)} />
           <Route path="/appointments" element={guarded('/appointments', <Appointments />)} />
           <Route path="/enquiries" element={guarded('/enquiries', <Enquiries />)} />

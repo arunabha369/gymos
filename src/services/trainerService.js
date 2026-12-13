@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase'
+import { businessDate } from '@/lib/businessDate'
 
 /**
  * Trainer & Appointments Service - Single-gym Supabase project
@@ -374,7 +375,7 @@ export async function createAppointment(apptData) {
   }
 
   // 2. Check Member has active membership contract
-  const todayStr = new Date().toISOString().split('T')[0]
+  const todayStr = businessDate()
   const { data: activeContracts } = await supabase
     .from('memberships')
     .select('id, end_date')
@@ -597,7 +598,7 @@ export async function rescheduleAppointment(
   if (mErr || !member) throw new Error('Member Error: Gym member not found.')
   if (member.status !== 'active') throw new Error(`Booking Blocked: Member "${member.full_name}" is currently inactive.`)
 
-  const todayStr = new Date().toISOString().split('T')[0]
+  const todayStr = businessDate()
   const { data: activeContracts } = await supabase
     .from('memberships')
     .select('id, end_date')
@@ -734,7 +735,7 @@ export async function fetchMemberContext(memberId) {
     }
 
     // 2. Fetch active membership contract
-    const todayStr = new Date().toISOString().split('T')[0]
+    const todayStr = businessDate()
     const { data: contracts } = await supabase
       .from('memberships')
       .select(`
@@ -881,7 +882,7 @@ export async function fetchMemberTrainerHistory(memberId) {
       .order('appointment_date', { ascending: false })
 
     const list = appointments || []
-    const todayStr = new Date().toISOString().split('T')[0]
+    const todayStr = businessDate()
 
     const upcomingSessions = list.filter((a) => a.appointment_date >= todayStr && a.status === 'scheduled')
     const completedSessions = list.filter((a) => a.status === 'completed')

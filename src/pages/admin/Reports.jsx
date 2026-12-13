@@ -9,7 +9,8 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { useToast } from '@/hooks/useToast'
 import { fetchRevenueReport, fetchAttendanceReport, fetchEnquiriesReport } from '@/services/reportService'
 import { fetchDashboardMetrics } from '@/services/dashboardService'
-import { fetchPendingDues } from '@/services/paymentService'
+import { duesSummary } from '@/services/financeService'
+import { businessDate, addDays } from '@/lib/businessDate'
 import { fetchGymSettings } from '@/services/settingsService'
 import { formatCurrency, formatDate } from '@/lib/utils'
 import {
@@ -63,7 +64,7 @@ export function Reports() {
   // Live metrics and raw logs from Supabase
   const [metrics, setMetrics] = useState(null)
   const [pendingDuesTotal, setPendingDuesTotal] = useState(0)
-  const [gymInfo, setGymInfo] = useState({ name: 'Akarsh Gym', phone: '—', email: '—', address: '—' })
+  const [gymInfo, setGymInfo] = useState({ name: 'Your gym', phone: '—', email: '—', address: '—' })
   const [rawPayments, setRawPayments] = useState([])
   const [rawAttendance, setRawAttendance] = useState([])
   const [rawEnquiries, setRawEnquiries] = useState([])
@@ -76,7 +77,7 @@ export function Reports() {
         fetchRevenueReport(),
         fetchAttendanceReport(),
         fetchEnquiriesReport(),
-        fetchPendingDues(),
+        duesSummary().catch(() => null),
         fetchGymSettings()
       ])
 
@@ -85,8 +86,7 @@ export function Reports() {
       setRawAttendance(atts || [])
       setRawEnquiries(enqs || [])
 
-      const totalDues = (duesList || []).reduce((sum, item) => sum + (Number(item.dueAmount) || 0), 0)
-      setPendingDuesTotal(totalDues)
+      setPendingDuesTotal(duesList ? Number(duesList.outstanding?.amount || 0) : null)
 
       if (settingsRes) {
         setGymInfo({
@@ -98,7 +98,7 @@ export function Reports() {
       }
     } catch (err) {
       console.error('[Reports] Error loading report data:', err)
-      toast.error('Error', 'Could not fetch business reports data.')
+      toast.error('Could not load reports', err.message || 'Please try again.')
     } finally {
       setLoading(false)
     }
@@ -116,19 +116,12 @@ export function Reports() {
   ]
 
   // Filter raw data based on selected time range (7D, 30D, 90D, 1Y)
-  const cutoffDate = (() => {
-    const d = new Date()
-    if (timeRange === '7D') d.setDate(d.getDate() - 7)
-    else if (timeRange === '30D') d.setDate(d.getDate() - 30)
-    else if (timeRange === '90D') d.setDate(d.getDate() - 90)
-    else if (timeRange === '1Y') d.setFullYear(d.getFullYear() - 1)
-    return d
-  })()
+  // Ranges are whole gym days in India time, including today (7D = today and the 6 days before)
+  const rangeDays = { '7D': 7, '30D': 30, '90D': 90, '1Y': 365 }[timeRange] || 30
+  const cutoffDay = addDays(businessDate(), -(rangeDays - 1))
+  const cutoffDate = new Date(`${cutoffDay}T00:00:00+05:30`)
 
-  const filteredPayments = rawPayments.filter((p) => {
-    if (!p.paid_at) return true
-    return new Date(p.paid_at) >= cutoffDate
-  })
+  const filteredPayments = rawPayments.filter((p) => (p.business_date || '') >= cutoffDay)
 
   const filteredAttendance = rawAttendance.filter((a) => {
     if (!a.check_in_time) return true
@@ -312,7 +305,7 @@ export function Reports() {
                   </div>
                   <div className="p-3.5 rounded-xl border border-border/60 bg-muted/20 flex items-center justify-between">
                     <span className="text-xs font-semibold text-foreground">Total Outstanding Dues</span>
-                    <span className="text-sm font-bold text-rose-400 font-mono">{formatCurrency(pendingDuesTotal)}</span>
+                    <span className="text-sm font-bold text-rose-400 font-mono">{(pendingDuesTotal == null ? 'Could not load' : formatCurrency(pendingDuesTotal))}</span>
                   </div>
                 </div>
               </CardContent>
@@ -517,7 +510,7 @@ export function Reports() {
             </div>
             <div className="p-3 border border-slate-300 rounded-lg flex justify-between items-center bg-rose-50 border-rose-200">
               <span className="font-semibold text-rose-900">Total Outstanding Dues</span>
-              <span className="font-extrabold text-rose-700 text-base font-mono">{formatCurrency(pendingDuesTotal)}</span>
+              <span className="font-extrabold text-rose-700 text-base font-mono">{(pendingDuesTotal == null ? 'Could not load' : formatCurrency(pendingDuesTotal))}</span>
             </div>
           </div>
         </div>

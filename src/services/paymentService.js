@@ -1,398 +1,165 @@
 import { supabase } from '@/lib/supabase'
+import { collectPayment, listDues, listReceipts, memberContracts } from '@/services/financeService'
+import { newRequestKey } from '@/lib/finance'
+import { businessDate } from '@/lib/businessDate'
 
 /**
- * Payment Service - Financial transactions & dues in single-gym Supabase project
+ * Payment Service. Reads come from database views that apply the money rules
+ * (received = completed + partial); writes go through collect_payment only.
  */
 
-export async function fetchPayments({ search = '', method = 'all', status = 'all' } = {}) {
-  try {
-    let query = supabase
-      .from('payments')
-      .select(`
-        *,
-        members (id, full_name, member_code, phone, email),
-        memberships (id, start_date, end_date, price_paid, membership_plans(name, price))
-      `)
-      .order('paid_at', { ascending: false })
-      .order('created_at', { ascending: false })
-
-    if (method && method !== 'all') {
-      query = query.eq('payment_method', method)
-    }
-
-    if (status && status !== 'all') {
-      query = query.eq('status', status)
-    }
-
-    const { data, error } = await query
-    if (error) throw error
-
-    let results = data || []
-    if (search && search.trim() !== '') {
-      const term = search.trim().toLowerCase()
-      results = results.filter((item) =>
-        item.members?.full_name?.toLowerCase().includes(term) ||
-        item.members?.member_code?.toLowerCase().includes(term) ||
-        item.transaction_ref?.toLowerCase().includes(term) ||
-        item.receipt_number?.toLowerCase().includes(term)
-      )
-    }
-
-    return results
-  } catch (error) {
-    console.error('[paymentService] Error fetching payments:', error)
-    return []
+function receiptRowToPayment(r) {
+  return {
+    ...r,
+    members: r.member_id ? { id: r.member_id, full_name: r.member_name, member_code: r.member_code } : null,
+    memberships: r.membership_id ? { id: r.membership_id, membership_plans: { name: r.plan_name } } : null
   }
+}
+
+// One page of receipts plus totals for the whole filtered range (never just the visible page)
+export async function fetchReceiptsPage(filters = {}) {
+  const res = await listReceipts(filters)
+  return { ...res, rows: (res.rows || []).map(receiptRowToPayment) }
+}
+
+// Older callers expect a plain list; this walks every page (up to 2,000 rows) and throws on failure
+export async function fetchPayments({ search = '', method = 'all', status = 'all', from = null, to = null } = {}) {
+  const all = []
+  let cursor = null
+  for (let i = 0; i < 10; i++) {
+    const page = await fetchReceiptsPage({ search, method, status, from, to, limit: 200, cursor })
+    all.push(...page.rows)
+    if (!page.next_cursor) break
+    cursor = page.next_cursor
+  }
+  return all
 }
 
 export async function fetchMemberPaymentHistory(memberId) {
   if (!memberId) return []
+  const { data, error } = await supabase
+    .from('payments')
+    .select(`
+      *,
+      memberships (id, start_date, end_date, price_paid, membership_plans(name, price))
+    `)
+    .eq('member_id', memberId)
+    .order('paid_at', { ascending: false })
+    .order('created_at', { ascending: false })
 
-  try {
-    const { data, error } = await supabase
-      .from('payments')
-      .select(`
-        *,
-        memberships (id, start_date, end_date, price_paid, membership_plans(name, price))
-      `)
-      .eq('member_id', memberId)
-      .order('paid_at', { ascending: false })
-      .order('created_at', { ascending: false })
-
-    if (error) throw error
-    return data || []
-  } catch (error) {
+  if (error) {
     console.error('[paymentService] Error fetching member payment history:', error)
-    return []
+    throw new Error('Could not load this member\'s receipts.')
   }
+  return data || []
 }
 
+/**
+ * Balance of one membership as the database sees it, with its instalments.
+ * financialState: 'paid' | 'partially_paid' | 'unpaid' | 'complimentary'
+ */
 export async function fetchMembershipFinancialSummary(membershipId) {
   if (!membershipId) return null
+  const { data: ms, error } = await supabase
+    .from('memberships')
+    .select('id, member_id, plan_id, start_date, end_date, price_paid, status, membership_plans(*), members(*)')
+    .eq('id', membershipId)
+    .single()
+  if (error || !ms) throw new Error('Could not load this membership\'s balance.')
 
-  try {
-    const { data: ms, error: msErr } = await supabase
-      .from('memberships')
-      .select('*, membership_plans(*), members(*)')
-      .eq('id', membershipId)
-      .single()
+  const contracts = await memberContracts(ms.member_id)
+  const c = (contracts || []).find((x) => x.membership_id === membershipId)
+  if (!c) throw new Error('Could not load this membership\'s balance.')
 
-    if (msErr || !ms) return null
+  const contractAmount = Number(c.agreed_total || 0)
+  const totalPaid = Number(c.received || 0)
+  const outstandingDue = Number(c.outstanding || 0)
+  const financialState = contractAmount === 0
+    ? 'complimentary'
+    : outstandingDue <= 0 ? 'paid' : totalPaid > 0 ? 'partially_paid' : 'unpaid'
 
-    const contractAmount = Number(ms.price_paid || ms.membership_plans?.price || 0)
-
-    const { data: payments, error: payErr } = await supabase
-      .from('payments')
-      .select('id, amount, status, paid_at')
-      .eq('membership_id', membershipId)
-      .neq('status', 'failed')
-
-    if (payErr) console.warn('[paymentService] Warning fetching payments for financial summary:', payErr)
-
-    const totalPaid = (payments || []).reduce((sum, p) => sum + (Number(p.amount) || 0), 0)
-    const outstandingDue = Math.max(0, contractAmount - totalPaid)
-
-    let financialState = 'unpaid'
-    if (totalPaid >= contractAmount && contractAmount > 0) {
-      financialState = 'paid'
-    } else if (totalPaid > 0) {
-      financialState = 'partially_paid'
-    }
-
-    return {
-      membershipId: ms.id,
-      member: ms.members,
-      membership: ms,
-      planName: ms.membership_plans?.name || 'Subscription Contract',
-      contractAmount,
-      totalPaid,
-      outstandingDue,
-      financialState, // 'unpaid' | 'partially_paid' | 'paid'
-      isFullyPaid: financialState === 'paid',
-      paymentsCount: (payments || []).length
-    }
-  } catch (error) {
-    console.error('[paymentService] Error fetching membership financial summary:', error)
-    return null
+  return {
+    membershipId: ms.id,
+    member: ms.members,
+    membership: ms,
+    planName: c.plan_name || ms.membership_plans?.name || 'Membership',
+    contractAmount,
+    totalPaid,
+    outstandingDue,
+    financialState,
+    isFullyPaid: financialState === 'paid' || financialState === 'complimentary',
+    balanceRevision: c.balance_revision,
+    hasSchedule: c.has_schedule,
+    confirmationState: c.confirmation_state,
+    discountAmount: Number(c.discount_amount || 0),
+    planPrice: Number(c.plan_price_snapshot || ms.membership_plans?.price || contractAmount),
+    instalments: c.instalments || []
   }
 }
 
-export async function fetchPendingDues() {
-  try {
-    const { data: memberships, error: msErr } = await supabase
-      .from('memberships')
-      .select(`
-        id,
-        member_id,
-        price_paid,
-        status,
-        start_date,
-        end_date,
-        members (id, full_name, member_code, phone, email),
-        membership_plans (id, name, price)
-      `)
-      .in('status', ['active', 'pending', 'expired'])
-      .order('end_date', { ascending: true })
-
-    if (msErr) throw msErr
-    if (!memberships || memberships.length === 0) return []
-
-    const { data: allPayments, error: payErr } = await supabase
-      .from('payments')
-      .select('id, amount, status, membership_id, member_id')
-      .neq('status', 'failed')
-
-    if (payErr) console.warn('[paymentService] Warning fetching payments for pending dues:', payErr)
-    const paymentsList = allPayments || []
-
-    const result = memberships.map((ms) => {
-      const recordedContractPrice = Number(ms.price_paid)
-      const planPrice = Number(ms.membership_plans?.price || 0)
-      
-      const totalContractPrice = recordedContractPrice > 0 ? recordedContractPrice : planPrice
-
-      const matchingPayments = paymentsList.filter(
-        (p) => p.membership_id === ms.id || (!p.membership_id && p.member_id === ms.member_id)
-      )
-
-      const totalPaidAmount = matchingPayments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0)
-      const dueAmount = Math.max(0, totalContractPrice - totalPaidAmount)
-
-      let financialState = 'unpaid'
-      if (totalPaidAmount >= totalContractPrice && totalContractPrice > 0) {
-        financialState = 'paid'
-      } else if (totalPaidAmount > 0) {
-        financialState = 'partially_paid'
-      }
-
-      return {
-        membershipId: ms.id,
-        member: ms.members,
-        membership: ms,
-        planName: ms.membership_plans?.name || 'Subscription Contract',
-        totalPrice: totalContractPrice,
-        paidAmount: totalPaidAmount,
-        dueAmount,
-        dueDate: ms.end_date,
-        status: financialState
-      }
-    })
-
-    return result.filter((item) => item.dueAmount > 0)
-  } catch (error) {
-    console.error('[paymentService] Error fetching pending dues:', error)
-    return []
+/**
+ * Money still owed, one row per instalment, in the old shape used by Payments and Reports.
+ * Throws on failure so a screen never shows ₹0 when the read failed.
+ */
+export async function fetchPendingDues({ bucket = 'all', search = null } = {}) {
+  const rows = []
+  let cursor = null
+  for (let i = 0; i < 10; i++) {
+    const page = await listDues({ bucket, search, limit: 200, cursor })
+    rows.push(...(page.rows || []))
+    if (!page.next_cursor) break
+    cursor = page.next_cursor
   }
+  return rows.map((r) => ({
+    ...r,
+    membershipId: r.membership_id,
+    instalmentId: r.instalment_id,
+    member: { id: r.member_id, full_name: r.member_name, member_code: r.member_code, phone: r.phone },
+    membership: { id: r.membership_id, end_date: r.term_end },
+    planName: r.plan_name || 'Membership',
+    totalPrice: Number(r.amount),
+    paidAmount: Number(r.amount) - Number(r.remaining),
+    dueAmount: Number(r.remaining),
+    dueDate: r.due_date,
+    status: r.bucket
+  }))
 }
 
+// Receipt numbers are now issued by the database when a payment is saved
 export async function generateUniqueReceiptNumber() {
-  try {
-    const year = new Date().getFullYear()
-    const prefix = `GYM-RCP-${year}-`
-
-    // Fetch all existing receipt numbers starting with GYM-RCP-YYYY-
-    const { data, error } = await supabase
-      .from('payments')
-      .select('receipt_number')
-      .ilike('receipt_number', `${prefix}%`)
-
-    let maxSeq = 0
-    if (!error && Array.isArray(data) && data.length > 0) {
-      data.forEach((row) => {
-        if (!row.receipt_number) return
-        const parts = row.receipt_number.split('-')
-        const seqPart = parts[parts.length - 1]
-        const parsed = parseInt(seqPart, 10)
-        if (!isNaN(parsed) && parsed > maxSeq) {
-          maxSeq = parsed
-        }
-      })
-    }
-
-    let candidateSeq = maxSeq + 1
-    let candidate = `${prefix}${String(candidateSeq).padStart(6, '0')}`
-
-    // Loop until we confirm candidate does NOT exist in DB
-    let isUnique = false
-    let attempts = 0
-    while (!isUnique && attempts < 15) {
-      attempts++
-      const { data: existing, error: checkErr } = await supabase
-        .from('payments')
-        .select('id')
-        .eq('receipt_number', candidate)
-
-      if (!checkErr && (!existing || existing.length === 0)) {
-        isUnique = true
-      } else {
-        candidateSeq++
-        candidate = `${prefix}${String(candidateSeq).padStart(6, '0')}`
-      }
-    }
-
-    if (!isUnique) {
-      const rand = Math.floor(Math.random() * 899999 + 100000)
-      candidate = `${prefix}${rand}`
-    }
-
-    return candidate
-  } catch (err) {
-    console.error('[paymentService] Error generating receipt number:', err)
-    const rand = Math.floor(Math.random() * 899999 + 100000)
-    return `GYM-RCP-${new Date().getFullYear()}-${rand}`
-  }
+  return null
 }
 
+/**
+ * Records money against a membership. The database checks the balance under a lock,
+ * gives the next receipt number and writes the receipt snapshot in the same step.
+ * Pass the same requestKey again (for example after a network error) and you get the
+ * same receipt back instead of a second one.
+ */
 export async function recordPayment(paymentData) {
-  try {
-    const amountPaidNow = Math.max(0, Number(paymentData.amount) || 0)
-
-    // 1. Amount Sanity Check
-    if (amountPaidNow <= 0) {
-      throw new Error('Payment amount must be greater than ₹0.')
-    }
-
-    // 2. Membership Contract Requirement & Status Check
-    if (!paymentData.membership_id) {
-      throw new Error('Membership contract ID is required for recording payments.')
-    }
-
-    // 3. Payment Method Validation
-    const validMethods = ['cash', 'upi', 'card', 'bank_transfer', 'other']
-    const method = (paymentData.payment_method || 'cash').toLowerCase()
-    if (!validMethods.includes(method)) {
-      throw new Error(`Invalid payment method '${paymentData.payment_method}'. Allowed: ${validMethods.join(', ')}.`)
-    }
-
-    // 4. Fetch Real-Time DB Contract & Payment State for Concurrency Lock
-    const { data: ms, error: msErr } = await supabase
-      .from('memberships')
-      .select('*, membership_plans(*)')
-      .eq('id', paymentData.membership_id)
-      .single()
-
-    if (msErr || !ms) {
-      throw new Error(`Membership contract not found (ID: ${paymentData.membership_id}).`)
-    }
-
-    if (ms.status === 'cancelled') {
-      throw new Error('Cannot record payments for a cancelled membership contract.')
-    }
-
-    const contractAmount = Number(ms.price_paid || ms.membership_plans?.price || 0)
-
-    // Real-time sum of existing payments directly from DB (bypassing client cache)
-    const { data: existingPayments, error: payErr } = await supabase
-      .from('payments')
-      .select('id, amount, status, transaction_ref')
-      .eq('membership_id', paymentData.membership_id)
-      .neq('status', 'failed')
-
-    if (payErr) {
-      throw new Error(`Failed to verify contract payment history: ${payErr.message}`)
-    }
-
-    const realTimeTotalPaid = (existingPayments || []).reduce((sum, p) => sum + (Number(p.amount) || 0), 0)
-    const realTimeOutstanding = Math.max(0, contractAmount - realTimeTotalPaid)
-
-    if (realTimeOutstanding === 0 && contractAmount > 0) {
-      throw new Error(`Membership contract (${ms.membership_plans?.name || 'Subscription'}) is already paid in full. No further payments allowed.`)
-    }
-
-    if (amountPaidNow > realTimeOutstanding) {
-      throw new Error(
-        `Payment amount (₹${amountPaidNow}) exceeds remaining contract balance due (₹${realTimeOutstanding}). ` +
-        `If another staff member recorded a payment recently, please refresh the page.`
-      )
-    }
-
-    // 5. Idempotency & Duplicate Transaction Ref Check
-    if (paymentData.transaction_ref && paymentData.transaction_ref.trim()) {
-      const trimmedRef = paymentData.transaction_ref.trim()
-      const duplicate = (existingPayments || []).find((p) => p.transaction_ref === trimmedRef)
-
-      if (duplicate) {
-        console.warn('[paymentService] Duplicate transaction reference detected, returning existing payment record:', duplicate.id)
-        return duplicate
-      }
-    }
-
-    // 6. Generate Unique Receipt Number
-    const receiptNumber = paymentData.receipt_number || (await generateUniqueReceiptNumber())
-
-    // 7. Calculate Resulting Balance Snapshot
-    const totalPaidAfter = realTimeTotalPaid + amountPaidNow
-    const remainingDueAfter = Math.max(0, contractAmount - totalPaidAfter)
-    const isFullyCleared = remainingDueAfter === 0 && contractAmount > 0
-    const derivedStatus = isFullyCleared ? 'completed' : 'partial'
-
-    let payload = {
-      member_id: paymentData.member_id || ms.member_id,
-      membership_id: paymentData.membership_id,
-      amount: amountPaidNow,
-      payment_method: method,
-      transaction_ref: paymentData.transaction_ref ? paymentData.transaction_ref.trim() : null,
-      receipt_number: receiptNumber,
-      receipt_snapshot: paymentData.receipt_snapshot || {},
-      notes: paymentData.notes || null,
-      status: derivedStatus,
-      paid_at: paymentData.paid_at || new Date().toISOString()
-    }
-
-    // Try primary insert
-    const { data, error } = await supabase
-      .from('payments')
-      .insert([payload])
-      .select('*, members(*), memberships(*, membership_plans(*))')
-      .single()
-
-    if (!error) return data
-
-    const errMsg = error.message || ''
-
-    // Retry with fresh receipt number if unique constraint on receipt_number was violated
-    if (errMsg.includes('receipt_number') || error.code === '23505') {
-      console.warn('[paymentService] Receipt number key collision, retrying with fresh receipt number:', errMsg)
-      const freshRcp = await generateUniqueReceiptNumber()
-      payload.receipt_number = freshRcp
-      if (payload.receipt_snapshot) {
-        payload.receipt_snapshot.receipt_number = freshRcp
-      }
-      const { data: retryData, error: retryError } = await supabase
-        .from('payments')
-        .insert([payload])
-        .select('*, members(*), memberships(*, membership_plans(*))')
-        .single()
-
-      if (!retryError) return retryData
-    }
-
-    // Fallback if unmigrated schema cache column mismatch occurs
-    if (errMsg.includes('schema cache') || errMsg.includes('column')) {
-      console.warn('[paymentService] Schema cache column mismatch detected, retrying with core columns:', errMsg)
-
-      if (errMsg.includes("'notes'")) delete payload.notes
-      if (errMsg.includes("'receipt_snapshot'")) delete payload.receipt_snapshot
-      if (errMsg.includes("'receipt_number'")) delete payload.receipt_number
-
-      const { data: retryData, error: retryError } = await supabase
-        .from('payments')
-        .insert([payload])
-        .select('*, members(*), memberships(*, membership_plans(*))')
-        .single()
-
-      if (retryError) throw retryError
-
-      return {
-        ...retryData,
-        receipt_number: payload.receipt_number || receiptNumber,
-        receipt_snapshot: paymentData.receipt_snapshot || {}
-      }
-    }
-
-    throw error
-  } catch (error) {
-    console.error('[paymentService] Error recording payment:', error)
-    throw error
+  if (!paymentData.membership_id) throw new Error('Choose the membership this payment is for.')
+  const paidDay = paymentData.paid_on || null
+  const res = await collectPayment({
+    requestKey: paymentData.request_key || newRequestKey('pay'),
+    membershipId: paymentData.membership_id,
+    amount: paymentData.amount,
+    method: (paymentData.payment_method || 'cash').toLowerCase(),
+    instalmentId: paymentData.instalment_id || null,
+    paidAt: paidDay && paidDay !== businessDate() ? `${paidDay}T12:00:00+05:30` : null,
+    reference: paymentData.transaction_ref ? paymentData.transaction_ref.trim() : null,
+    expectedRevision: paymentData.expected_revision ?? null,
+    split: paymentData.split !== false,
+    notes: paymentData.notes || null
+  })
+  const snap = res.receipt_snapshot || {}
+  return {
+    ...res,
+    id: res.payment_id,
+    member_id: res.member_id,
+    membership_id: res.membership_id,
+    payment_method: snap.payment_breakdown?.payment_method,
+    transaction_ref: snap.payment_breakdown?.transaction_ref,
+    members: snap.member_info,
+    memberships: { id: res.membership_id, membership_plans: { name: snap.membership_info?.plan_name } }
   }
 }

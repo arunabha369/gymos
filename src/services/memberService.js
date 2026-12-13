@@ -5,6 +5,7 @@ import {
   uploadMemberDocumentFile,
   deleteMemberDocumentFile
 } from '@/services/storageService'
+import { businessDate } from '@/lib/businessDate'
 
 /**
  * Member Service - Handles CRUD for Members & Member Documents in a single-gym Supabase project
@@ -95,7 +96,7 @@ export async function createMember(memberData) {
     dob: memberData.dob || null,
     emergency_contact: memberData.emergency_contact || null,
     status: memberData.status || 'active',
-    joined_date: memberData.joined_date || new Date().toISOString().split('T')[0],
+    joined_date: memberData.joined_date || businessDate(),
     qr_token: qrToken
   }
 

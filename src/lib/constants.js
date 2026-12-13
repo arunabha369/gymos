@@ -9,7 +9,8 @@ import {
   BarChart3,
   Settings,
   User,
-  UsersRound
+  UsersRound,
+  PhoneCall
 } from 'lucide-react'
 
 export const NAVIGATION_ITEMS = [
@@ -25,7 +26,8 @@ export const NAVIGATION_ITEMS = [
       { name: 'Members', path: '/members', icon: Users },
       { name: 'Membership Plans', path: '/membership-plans', icon: CreditCard },
       { name: 'Attendance', path: '/attendance', icon: CalendarCheck },
-      { name: 'Payments', path: '/payments', icon: Dumbbell }
+      { name: 'Payments', path: '/payments', icon: Dumbbell },
+      { name: 'Follow-ups', path: '/follow-ups', icon: PhoneCall }
     ]
   },
   {

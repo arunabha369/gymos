@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase'
+import { businessDate } from '@/lib/businessDate'
 
 /**
  * Trainer Attendance Service — Phase 1 Database & Attendance Model
@@ -45,7 +46,7 @@ export function normalizeTrainerAttendanceRecord(row) {
     ...row,
     id: row.id,
     trainer_id: row.trainer_id,
-    attendance_date: row.attendance_date || (checkIn ? checkIn.split('T')[0] : new Date().toISOString().split('T')[0]),
+    attendance_date: row.attendance_date || (checkIn ? checkIn.split('T')[0] : businessDate()),
     check_in_time: checkIn,
     check_out_time: checkOut,
     duration: formatted,

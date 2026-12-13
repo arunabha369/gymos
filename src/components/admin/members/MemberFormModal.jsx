@@ -8,6 +8,7 @@ import { createMember, updateMember, uploadAndSetMemberPhoto, uploadMemberDocume
 import { MemberPhotoUploader } from '@/components/admin/members/MemberPhotoUploader'
 import { MemberDocumentsSection } from '@/components/admin/members/MemberDocumentsSection'
 import { validateMemberForm } from '@/lib/validations/memberSchema'
+import { businessDate } from '@/lib/businessDate'
 
 export function MemberFormModal({ isOpen, onClose, member = null, initialData = null, onSuccess }) {
   const { toast } = useToast()
@@ -24,7 +25,7 @@ export function MemberFormModal({ isOpen, onClose, member = null, initialData = 
     dob: '',
     emergency_contact: '',
     status: 'active',
-    joined_date: new Date().toISOString().split('T')[0],
+    joined_date: businessDate(),
     photo_path: null
   })
 
@@ -42,7 +43,7 @@ export function MemberFormModal({ isOpen, onClose, member = null, initialData = 
         dob: member.dob || '',
         emergency_contact: member.emergency_contact || '',
         status: member.status || 'active',
-        joined_date: member.joined_date || new Date().toISOString().split('T')[0],
+        joined_date: member.joined_date || businessDate(),
         photo_path: member.photo_path || null
       })
     } else if (initialData) {
@@ -54,7 +55,7 @@ export function MemberFormModal({ isOpen, onClose, member = null, initialData = 
         dob: initialData.dob || '',
         emergency_contact: initialData.emergency_contact || '',
         status: 'active',
-        joined_date: new Date().toISOString().split('T')[0],
+        joined_date: businessDate(),
         photo_path: null
       })
     } else {
@@ -66,7 +67,7 @@ export function MemberFormModal({ isOpen, onClose, member = null, initialData = 
         dob: '',
         emergency_contact: '',
         status: 'active',
-        joined_date: new Date().toISOString().split('T')[0],
+        joined_date: businessDate(),
         photo_path: null
       })
     }
