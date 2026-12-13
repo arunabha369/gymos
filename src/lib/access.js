@@ -13,6 +13,7 @@ export const ROUTE_ACCESS = {
   '/profile': ALL_ROLES,
   '/membership-plans': DESK_ROLES,
   '/payments': DESK_ROLES,
+  '/follow-ups': DESK_ROLES,
   '/trainers': DESK_ROLES,
   '/enquiries': DESK_ROLES,
   '/reports': ADMIN_ROLES,

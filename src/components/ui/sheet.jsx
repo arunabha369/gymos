@@ -19,13 +19,13 @@ export function Sheet({ isOpen, onClose, children, side = 'left' }) {
 
       <div
         className={cn(
-          'relative z-50 bg-sidebar border-r border-sidebar-border p-4 shadow-2xl transition ease-in-out animate-in duration-300',
+          'relative max-w-full z-50 bg-sidebar border-r border-sidebar-border p-4 shadow-2xl transition ease-in-out animate-in duration-300',
           sideStyles[side]
         )}
       >
         <div className="flex justify-end pb-2">
           <button
-            onClick={onClose}
+            aria-label="Close menu" onClick={onClose}
             className="rounded-lg p-1 text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
           >
             <X className="w-5 h-5" />

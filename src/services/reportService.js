@@ -1,49 +1,32 @@
 import { supabase } from '@/lib/supabase'
 
-/**
- * Report Service - Fetches live aggregated business metrics in single-gym Supabase project
- */
-
-export async function fetchRevenueReport() {
-  try {
-    const { data, error } = await supabase
-      .from('payments')
-      .select('amount, payment_method, paid_at, status')
-      .order('paid_at', { ascending: true })
-
-    if (error) throw error
-    return data || []
-  } catch (error) {
-    console.error('[reportService] Error fetching revenue report data:', error)
-    return []
-  }
+// Count in PostgreSQL under the signed-in user's policies, without transferring logs.
+export async function exactCount(query) {
+  const { count, error } = await query
+  if (error) throw error
+  if (!Number.isInteger(count)) throw new Error('Count unavailable. Please retry.')
+  return count
 }
 
-export async function fetchAttendanceReport() {
-  try {
-    const { data, error } = await supabase
-      .from('attendance_logs')
-      .select('check_in_time, check_out_time, access_method')
-      .order('check_in_time', { ascending: true })
-
-    if (error) throw error
-    return data || []
-  } catch (error) {
-    console.error('[reportService] Error fetching attendance report data:', error)
-    return []
-  }
+function periodCount(table, column, range) {
+  return supabase.from(table).select('id', { count: 'exact', head: true })
+    .gte(column, range.start).lt(column, range.until)
 }
 
-export async function fetchEnquiriesReport() {
-  try {
-    const { data, error } = await supabase
-      .from('enquiries')
-      .select('id, status, created_at')
+export async function fetchAttendanceReport(range) {
+  const visits = () => periodCount('attendance_logs', 'check_in_time', range)
+  const [total, qr, manual] = await Promise.all([
+    exactCount(visits()), exactCount(visits().eq('access_method', 'qr')),
+    exactCount(visits().eq('access_method', 'manual'))
+  ])
+  if (qr + manual > total) throw new Error('Attendance changed. Please retry.')
+  return { total, qr, manual, other: total - qr - manual }
+}
 
-    if (error) throw error
-    return data || []
-  } catch (error) {
-    console.error('[reportService] Error fetching enquiries report data:', error)
-    return []
-  }
+export async function fetchEnquiriesReport(range) {
+  const leads = () => periodCount('enquiries', 'created_at', range)
+  const [total, converted] = await Promise.all([
+    exactCount(leads()), exactCount(leads().eq('status', 'converted'))
+  ])
+  return { total, converted }
 }

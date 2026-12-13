@@ -3,15 +3,16 @@ import { cn } from '@/lib/utils'
 
 export function Tabs({ tabs, activeTab, onChange, className }) {
   return (
-    <div className={cn('inline-flex items-center gap-1 rounded-xl bg-muted/60 p-1 border border-border/40', className)}>
+    <div className={cn('inline-flex flex-wrap max-w-full items-center gap-1 rounded-xl bg-muted/60 p-1 border border-border/40', className)}>
       {tabs.map((tab) => {
         const isActive = activeTab === tab.id
         return (
           <button
             key={tab.id}
+            aria-pressed={isActive}
             onClick={() => onChange(tab.id)}
             className={cn(
-              'inline-flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-lg transition-all',
+              'inline-flex items-center justify-center gap-1 flex-auto min-h-10 sm:min-h-8 px-2 sm:px-3 py-1.5 text-xs font-medium rounded-lg transition-all',
               isActive
                 ? 'bg-card text-foreground shadow-sm border border-border/50'
                 : 'text-muted-foreground hover:text-foreground hover:bg-accent/50'

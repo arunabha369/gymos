@@ -53,7 +53,7 @@ export function Sidebar({ onItemClick }) {
   return (
     <div className="flex h-full w-full flex-col bg-sidebar text-sidebar-foreground border-r border-sidebar-border select-none">
       {/* Brand Header — Dedicated Gym Identity */}
-      <div className="flex h-16 items-center gap-3 px-5 border-b border-sidebar-border/60 shrink-0">
+      <div className="flex min-h-16 py-2 items-center gap-3 px-4 border-b border-sidebar-border/60 shrink-0">
         <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-sidebar-primary text-sidebar-primary-foreground shadow-md shadow-sidebar-primary/20 shrink-0 overflow-hidden">
           {gymSettings?.logo_path ? (
             <img src={getGymAssetPublicUrl(gymSettings.logo_path)} alt="Gym Logo" className="h-full w-full object-cover" />
@@ -63,11 +63,11 @@ export function Sidebar({ onItemClick }) {
         </div>
         <div className="flex flex-col min-w-0">
           <div className="flex items-center gap-1.5 min-w-0">
-            <span className="font-bold text-sm tracking-tight text-foreground truncate">
+            <span className="font-bold text-sm tracking-tight text-foreground [overflow-wrap:anywhere] leading-snug">
               {gymSettings?.name || 'GymOS Club'}
             </span>
           </div>
-          <span className="text-[11px] text-muted-foreground truncate">
+          <span className="text-[11px] text-muted-foreground leading-snug">
             Gym Management OS
           </span>
         </div>
@@ -139,7 +139,7 @@ export function Sidebar({ onItemClick }) {
               {profile?.full_name?.charAt(0) || 'A'}
             </div>
             <div className="flex flex-col min-w-0">
-              <span className="text-xs font-semibold text-foreground truncate">
+              <span className="text-xs font-semibold text-foreground [overflow-wrap:anywhere] leading-snug">
                 {profile?.full_name || 'Staff User'}
               </span>
               <span className="text-[10px] text-muted-foreground flex items-center gap-1">

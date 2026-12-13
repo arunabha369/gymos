@@ -9,6 +9,7 @@ import { useToast } from '@/hooks/useToast'
 import { supabase } from '@/lib/supabase'
 import { fetchTrainers, createAppointment } from '@/services/trainerService'
 import { Search, Calendar, User, Check, X } from 'lucide-react'
+import { businessDate } from '@/lib/businessDate'
 
 export function AppointmentFormModal({ isOpen, onClose, preselectedTrainer = null, onSuccess }) {
   const { toast } = useToast()
@@ -22,7 +23,7 @@ export function AppointmentFormModal({ isOpen, onClose, preselectedTrainer = nul
 
   const [formData, setFormData] = useState({
     trainer_id: '',
-    appointment_date: new Date().toISOString().split('T')[0],
+    appointment_date: businessDate(),
     start_time: '10:00',
     end_time: '11:00',
     type: 'personal_training',

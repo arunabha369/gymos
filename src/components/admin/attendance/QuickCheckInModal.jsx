@@ -12,7 +12,7 @@ import {
   checkOutMember
 } from '@/services/attendanceService'
 import { getMemberPhotoSignedUrl } from '@/services/storageService'
-import { formatDate } from '@/lib/utils'
+import { formatCurrency, formatDate } from '@/lib/utils'
 import {
   Search,
   CalendarCheck,
@@ -376,6 +376,17 @@ export function QuickCheckInModal({
                       </span>
                       <p className="text-[11px] opacity-90 mt-0.5">{validationState.message}</p>
                     </div>
+                  </div>
+                )}
+
+                {validationState.valid && validationState.unpaidWarning && (
+                  <div className="p-2.5 rounded-lg border border-amber-500/30 bg-amber-500/10 text-amber-300 text-[11px] flex items-center gap-2">
+                    <AlertTriangle className="w-4 h-4 shrink-0" />
+                    <span>
+                      An instalment is due or overdue
+                      {typeof validationState.unpaidWarning === 'number' ? ` (${formatCurrency(validationState.unpaidWarning)})` : ''}.
+                      Check-in is still allowed.
+                    </span>
                   </div>
                 )}
 

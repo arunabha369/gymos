@@ -243,7 +243,7 @@ export function TrainerAttendanceView() {
             </div>
             <div className="flex flex-col min-w-0">
               <span className="font-bold text-foreground text-xs">{t.name}</span>
-              <span className="text-[11px] text-muted-foreground truncate">{t.specialization || 'Fitness Coach'}</span>
+              <span className="text-[11px] text-muted-foreground [overflow-wrap:anywhere]">{t.specialization || 'Fitness Coach'}</span>
             </div>
           </div>
         )
@@ -412,7 +412,7 @@ export function TrainerAttendanceView() {
           <div className="h-6 w-px bg-border mx-1 hidden sm:block"></div>
 
           {/* DATE NAVIGATOR */}
-          <div className="flex items-center gap-1.5 bg-card border border-border p-1 rounded-xl shadow-xs">
+          <div className="trainer-day flex flex-wrap items-center gap-1.5 bg-card border border-border p-1 rounded-xl shadow-xs">
             <Button variant="ghost" size="sm" onClick={handlePrevDay} className="h-8 w-8 p-0">
               <ChevronLeft className="w-4 h-4" />
             </Button>
@@ -430,7 +430,7 @@ export function TrainerAttendanceView() {
               type="date"
               value={selectedDate}
               onChange={(e) => setSelectedDate(e.target.value)}
-              className="w-34 text-xs h-8 font-mono font-semibold border-0 shadow-none bg-transparent"
+              className="w-44 text-xs h-8 font-semibold border-0 shadow-none bg-transparent"
             />
 
             <Button variant="ghost" size="sm" onClick={handleNextDay} className="h-8 w-8 p-0">
@@ -483,9 +483,9 @@ export function TrainerAttendanceView() {
       </div>
 
       {/* 3. SUB-TABS & SEARCH BAR */}
-      <div className="p-3.5 rounded-2xl border border-border bg-card flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 shadow-xs">
+      <div className="p-3.5 rounded-2xl border border-border bg-card flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-3 shadow-xs">
         {/* SUB-TABS: DAILY OPERATIONS VS HISTORY LOGS */}
-        <div className="flex items-center gap-1 bg-muted/40 p-1 rounded-xl border border-border/40">
+        <div className="flex flex-wrap items-center gap-1 bg-muted/40 p-1 rounded-xl border border-border/40">
           <button
             type="button"
             onClick={() => setAttendanceTab('roster')}
@@ -514,12 +514,12 @@ export function TrainerAttendanceView() {
         </div>
 
         {/* SEARCH & CONTROLS */}
-        <div className="flex items-center gap-2">
-          <div className="relative flex-1 sm:w-60">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative min-w-[11rem] flex-1 sm:w-60">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
             <Input
               type="text"
-              placeholder="Search coach name..."
+              placeholder="Find a coach"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="pl-8 text-xs h-8"
@@ -530,7 +530,7 @@ export function TrainerAttendanceView() {
             <Select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="w-36 text-xs h-8"
+              className="w-44 text-xs h-8"
             >
               <option value="all">All States</option>
               <option value="absent">Not Checked In</option>
@@ -566,7 +566,7 @@ export function TrainerAttendanceView() {
       {attendanceTab === 'roster' ? (
         viewMode === 'cards' ? (
           /* STATE-DRIVEN TRAINER ATTENDANCE CARDS */
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,20rem),1fr))] gap-4">
             {filteredRoster.map((row) => {
               const t = row.trainer
               const isInside = row.status === 'inside'
@@ -606,8 +606,8 @@ export function TrainerAttendanceView() {
                         </div>
 
                         <div className="space-y-0.5 min-w-0">
-                          <h4 className="font-extrabold text-base text-foreground truncate">{t.name}</h4>
-                          <p className="text-xs font-semibold text-primary truncate">
+                          <h4 className="font-extrabold text-base text-foreground [overflow-wrap:anywhere]">{t.name}</h4>
+                          <p className="text-xs font-semibold text-primary [overflow-wrap:anywhere]">
                             {t.specialization || 'Fitness Coach'}
                           </p>
                         </div>

@@ -9,6 +9,8 @@ import { useToast } from '@/hooks/useToast'
 import { fetchPlans } from '@/services/planService'
 import { assignMembership, fetchMemberships } from '@/services/membershipService'
 import { formatCurrency, formatDate } from '@/lib/utils'
+import { businessDate, planEndDate, renewalStartDate, daysBetween } from '@/lib/businessDate'
+import { newRequestKey } from '@/lib/finance'
 import {
   CreditCard,
   Calendar,
@@ -51,32 +53,22 @@ export function AssignMembershipModal({ isOpen, onClose, member = null, onSucces
 
   // Form Fields
   const [selectedPlanId, setSelectedPlanId] = useState('')
-  const [startDate, setStartDate] = useState(new Date().toISOString().split('T')[0])
+  const [requestKey, setRequestKey] = useState(() => newRequestKey('assign'))
+  const [startDate, setStartDate] = useState(businessDate())
   const [endDate, setEndDate] = useState('')
   const [discountAmount, setDiscountAmount] = useState('0')
   const [amountPaid, setAmountPaid] = useState('')
   const [paymentMethod, setPaymentMethod] = useState('cash')
   const [transactionRef, setTransactionRef] = useState('')
-  const [paymentDate, setPaymentDate] = useState(new Date().toISOString().split('T')[0])
+  const [paymentDate, setPaymentDate] = useState(businessDate())
   const [contractStatus, setContractStatus] = useState('active')
   const [internalNotes, setInternalNotes] = useState('')
 
   // Date calculation helper
   const calculateEndDate = (startStr, durationDays) => {
     if (!startStr) return
-    const parts = startStr.split('-')
-    if (parts.length === 3) {
-      const year = parseInt(parts[0], 10)
-      const month = parseInt(parts[1], 10) - 1
-      const day = parseInt(parts[2], 10)
-      const d = new Date(year, month, day)
-      d.setDate(d.getDate() + Number(durationDays || 30))
-
-      const yyyy = d.getFullYear()
-      const mm = String(d.getMonth() + 1).padStart(2, '0')
-      const dd = String(d.getDate()).padStart(2, '0')
-      setEndDate(`${yyyy}-${mm}-${dd}`)
-    }
+    // A 30-day plan starting on the 1st ends on the 30th: both days count
+    setEndDate(planEndDate(startStr, durationDays || 30))
   }
 
   // Load Active Plans & Check Existing Active Membership
@@ -84,6 +76,8 @@ export function AssignMembershipModal({ isOpen, onClose, member = null, onSucces
     async function loadData() {
       if (!isOpen || !member?.id) return
       setLoading(true)
+      setRequestKey(newRequestKey('assign'))
+      setPaymentDate(businessDate())
 
       try {
         // 1. Fetch Active Plans
@@ -92,10 +86,10 @@ export function AssignMembershipModal({ isOpen, onClose, member = null, onSucces
 
         // 2. Fetch existing member contracts to check for overlapping active plan
         const memberContracts = await fetchMemberships({ memberId: member.id })
-        const todayStr = new Date().toISOString().split('T')[0]
-        const activeOne = memberContracts.find(
-          (m) => m.status === 'active' && m.end_date >= todayStr
-        )
+        const todayStr = businessDate()
+        const activeOne = memberContracts
+          .filter((m) => m.status !== 'cancelled' && m.end_date >= todayStr)
+          .sort((a, b) => (a.end_date < b.end_date ? 1 : -1))[0]
         setExistingActiveMembership(activeOne || null)
 
         // 3. Initialize default plan selection
@@ -108,12 +102,7 @@ export function AssignMembershipModal({ isOpen, onClose, member = null, onSucces
           setDiscountAmount('0')
           setAmountPaid(String(planPrice))
           
-          let defaultStart = new Date().toISOString().split('T')[0]
-          if (activeOne?.end_date) {
-            const expDate = new Date(activeOne.end_date)
-            expDate.setDate(expDate.getDate() + 1)
-            defaultStart = expDate.toISOString().split('T')[0]
-          }
+          const defaultStart = activeOne?.end_date ? renewalStartDate(activeOne.end_date, todayStr) : todayStr
           setStartDate(defaultStart)
           calculateEndDate(defaultStart, duration)
         }
@@ -177,10 +166,7 @@ export function AssignMembershipModal({ isOpen, onClose, member = null, onSucces
   // Derived Contract Duration in Days
   let calculatedDurationDays = 0
   if (startDate && endDate) {
-    const d1 = new Date(startDate)
-    const d2 = new Date(endDate)
-    const diffTime = d2 - d1
-    calculatedDurationDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24))
+    calculatedDurationDays = daysBetween(startDate, endDate) + 1
   }
 
   const handleSubmit = async (e) => {
@@ -201,7 +187,7 @@ export function AssignMembershipModal({ isOpen, onClose, member = null, onSucces
       return
     }
 
-    if (new Date(endDate) < new Date(startDate)) {
+    if (endDate < startDate) {
       toast.error('Validation Error', 'Contract End Date cannot be earlier than Start Date.')
       return
     }
@@ -211,10 +197,12 @@ export function AssignMembershipModal({ isOpen, onClose, member = null, onSucces
       return
     }
 
+    if (loading) return
     setLoading(true)
 
     try {
-      await assignMembership({
+      const result = await assignMembership({
+        requestKey,
         memberId: member.id,
         planId: selectedPlanId,
         startDate,
@@ -229,8 +217,10 @@ export function AssignMembershipModal({ isOpen, onClose, member = null, onSucces
       })
 
       toast.success(
-        'Membership Contract Created',
-        `Subscription successfully assigned to ${member.full_name}. Payment recorded in financial ledger.`
+        'Membership saved',
+        result?.payment?.receipt_number
+          ? `${member.full_name}: receipt ${result.payment.receipt_number} saved. Still owed: ${formatCurrency(result.balance?.outstanding || 0)}.`
+          : `${member.full_name}: membership saved. Still owed: ${formatCurrency(result?.balance?.outstanding || 0)}.`
       )
 
       if (onSuccess) onSuccess()

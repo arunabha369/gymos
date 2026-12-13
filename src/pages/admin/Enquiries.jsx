@@ -280,7 +280,7 @@ export function Enquiries() {
     <div className="space-y-6">
       {/* PAGE HEADER WITH ADD NEW LEAD BUTTON */}
       <PageHeader
-        title="Public Website Lead Pipeline"
+        title="Enquiries"
         description="Track, contact, and convert prospective member inquiries into registered gym memberships."
         actions={
           <Button
@@ -332,7 +332,7 @@ export function Enquiries() {
         <div className="relative flex-1 sm:w-64">
           <Search className="absolute left-3 top-2.5 w-4 h-4 text-muted-foreground pointer-events-none" />
           <Input
-            placeholder="Search prospect name, phone, or email..."
+            aria-label="Search leads by name, phone or email" placeholder="Search leads"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="pl-9 text-xs h-9"

@@ -11,7 +11,7 @@ export function Topbar({ onMenuClick, onQuickActionClick, onSearchClick }) {
   const { theme, toggleTheme } = useTheme()
 
   // Find active navigation item title
-  let currentTitle = 'Dashboard'
+  let currentTitle = location.pathname.startsWith('/members/') ? 'Member profile' : 'Dashboard'
   NAVIGATION_ITEMS.forEach((group) => {
     group.items.forEach((item) => {
       if (item.path === location.pathname) {
@@ -21,11 +21,11 @@ export function Topbar({ onMenuClick, onQuickActionClick, onSearchClick }) {
   })
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 w-full items-center justify-between border-b border-border bg-card/80 px-4 sm:px-6 backdrop-blur-md print:hidden">
+    <header className="sticky top-0 z-30 flex min-h-14 sm:min-h-16 shrink-0 w-full items-center justify-between border-b border-border bg-card/80 px-2 sm:px-5 backdrop-blur-md print:hidden">
       {/* Mobile Menu Toggle & Title */}
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-0.5 sm:gap-2">
         <button
-          onClick={onMenuClick}
+          aria-label="Open menu" onClick={onMenuClick}
           className="lg:hidden p-2 rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
         >
           <Menu className="w-5 h-5" />
@@ -33,18 +33,18 @@ export function Topbar({ onMenuClick, onQuickActionClick, onSearchClick }) {
 
         <div className="flex items-center gap-2">
           <span className="text-xs text-muted-foreground hidden sm:inline-block">GymOS /</span>
-          <h1 className="text-base font-semibold tracking-tight text-foreground">{currentTitle}</h1>
+          <h1 className="text-sm sm:text-base font-semibold tracking-tight text-foreground">{currentTitle}</h1>
         </div>
       </div>
 
       {/* Actions: Quick Search, Notifications, Quick Action */}
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-0.5 sm:gap-2">
         {/* Search / Command Trigger Input */}
-        <div className="relative hidden md:flex items-center">
+        <div className="relative hidden lg:flex items-center">
           <Search className="absolute left-3 w-4 h-4 text-muted-foreground pointer-events-none" />
           <input
             type="text"
-            placeholder="Search members, plans, phone... (Ctrl+K)"
+            placeholder="Find a member or plan"
             readOnly
             onClick={onSearchClick}
             className="h-9 w-64 rounded-lg border border-input bg-background/50 pl-9 pr-8 text-xs text-foreground placeholder:text-muted-foreground cursor-pointer focus:outline-none focus:ring-1 focus:ring-ring hover:bg-accent/40 transition-colors"
@@ -54,6 +54,7 @@ export function Topbar({ onMenuClick, onQuickActionClick, onSearchClick }) {
           </kbd>
         </div>
 
+        <button className="lg:hidden p-2 rounded-lg text-muted-foreground" aria-label="Search" onClick={onSearchClick}><Search size={18} /></button>
         {/* Notifications Drawer */}
         <NotificationDrawer />
 
@@ -72,9 +73,9 @@ export function Topbar({ onMenuClick, onQuickActionClick, onSearchClick }) {
         </button>
 
         {/* Primary "+ Quick Action" Button */}
-        <Button size="sm" onClick={onQuickActionClick} className="gap-1.5 shadow-sm">
+        <Button size="sm" aria-label="Quick actions" onClick={onQuickActionClick} className="gap-1.5 shadow-sm">
           <Plus className="w-4 h-4" />
-          <span className="hidden sm:inline-block">Quick Action</span>
+          <span className="hidden lg:inline-block">Quick Action</span>
         </Button>
       </div>
     </header>

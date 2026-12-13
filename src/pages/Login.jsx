@@ -82,7 +82,7 @@ export function Login() {
           </div>
           <div className="flex flex-col">
             <span className="text-lg font-bold tracking-tight text-foreground">GymOS</span>
-            <span className="text-[11px] font-medium text-muted-foreground">Commercial Gym Management Panel</span>
+            <span className="text-[11px] font-medium text-muted-foreground">Gym management</span>
           </div>
         </div>
 
@@ -93,10 +93,10 @@ export function Login() {
             <span>Private Staff Portal</span>
           </Badge>
           <h2 className="text-3xl font-extrabold tracking-tight text-foreground leading-tight">
-            Streamline your gym operations with real-time intelligence.
+            Start the day at your desk.
           </h2>
           <p className="text-sm text-muted-foreground leading-relaxed">
-            Manage members, subscription contracts, check-ins, financial ledgers, and trainer appointments from a single unified workspace.
+            Check in members, record payments and see which renewals need a follow-up.
           </p>
         </div>
 
@@ -105,7 +105,7 @@ export function Login() {
           <span>&copy; {new Date().getFullYear()} GymOS Platform</span>
           <span className="flex items-center gap-1 text-emerald-400 font-medium">
             <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-            Supabase Protected
+            Staff access
           </span>
         </div>
       </div>
@@ -119,7 +119,7 @@ export function Login() {
               <Dumbbell className="h-6 w-6" />
             </div>
             <h1 className="text-xl font-bold tracking-tight text-foreground">GymOS</h1>
-            <p className="text-xs text-muted-foreground">Gym Management Panel</p>
+            <p className="text-xs text-muted-foreground">Gym management</p>
           </div>
 
           {/* Login Card */}
@@ -169,7 +169,7 @@ export function Login() {
             <CardHeader className="space-y-1 pb-4">
               <CardTitle className="text-xl font-bold tracking-tight text-foreground">Welcome back</CardTitle>
               <CardDescription className="text-xs text-muted-foreground">
-                Sign in to your GymOS management dashboard.
+                Sign in to manage your gym.
               </CardDescription>
             </CardHeader>
 

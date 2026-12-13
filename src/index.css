@@ -108,7 +108,7 @@
 body {
   background-color: hsl(var(--background));
   color: hsl(var(--foreground));
-  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: "Inter Variable", system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -133,4 +133,193 @@ body {
   header, nav, aside, .print-hidden, [role="banner"] {
     display: none !important;
   }
+}
+/* Admin workspace. Keep the public gym landing page independent. */
+.gym-shell, .gym-shell .font-sans { font-family: "Inter Variable", system-ui, sans-serif; }
+.gym-shell {
+  --background: 200 22% 96%;
+  --muted-foreground: 213 15% 39%;
+  --primary: 168 84% 26%;
+  --sidebar-primary: var(--primary);
+  --border: 208 18% 87%;
+  font-variant-numeric: tabular-nums;
+}
+.dark .gym-shell {
+  --background: 210 28% 7%;
+  --card: 210 23% 11%;
+  --muted: 210 19% 16%;
+  --muted-foreground: 211 15% 69%;
+  --primary: 164 73% 59%;
+  --primary-foreground: 174 75% 8%;
+  --sidebar-primary: var(--primary);
+  --sidebar-background: 211 26% 9%;
+  --border: 208 19% 19%;
+}
+.gym-shell :focus-visible { outline: 2px solid hsl(var(--primary)); outline-offset: 2px; }
+.gym-shell main { scroll-padding-block: 24px; }
+.phone-nav {
+  border-top: 1px solid hsl(var(--border));
+  background: hsl(var(--card));
+  flex-shrink: 0;
+  padding: .3rem .35rem max(.4rem, env(safe-area-inset-bottom));
+}
+.phone-nav a {
+  position: relative; display: flex; flex: 1; flex-direction: column; align-items: center;
+  gap: 5px; padding: 6px 0; color: hsl(var(--muted-foreground)); font-weight: 550; font-size: 11px;
+}
+.phone-nav a[aria-current] { color: hsl(var(--primary)); font-weight: 650; }
+.phone-nav a[aria-current]::before {
+  content: ""; position: absolute; top: -.3rem; height: 3px; width: 32px; border-radius: 0 0 4px 4px; background: currentColor;
+}
+.pdf-paper #receipt-printable-container, .pdf-paper #receipt-printable-container * {
+  background: transparent !important; color: #162c38 !important; border-color: #d3dddd !important;
+  box-shadow: none !important;
+}
+.pdf-paper #receipt-printable-container .receipt-paid {
+  background: #e4f7f0 !important; border-color: #bce1d6 !important;
+}
+.pdf-paper #receipt-printable-container .receipt-paid span,
+.pdf-paper #receipt-printable-container .text-teal-300,
+.pdf-paper #receipt-printable-container .text-teal-400 { color: #007359 !important; }
+@media (max-width: 767px) {
+  .gym-shell :is(input:not([type=checkbox],[type=radio]), textarea, select) { font-size: 16px; min-height: 42px; }
+  .gym-shell :is(button, [role=button]) { touch-action: manipulation; }
+  .gym-shell [role=dialog] { padding-bottom: max(1.25rem, env(safe-area-inset-bottom)); overflow-wrap: anywhere; }
+  .gym-shell [role=dialog] :is(input, select, textarea) { min-width: 0; max-width: 100%; }
+  .gym-shell [role=dialog] button { min-height: 40px; }
+  .gym-shell header button { min-height: 40px; }
+  .desk-stats > div > div { padding: .75rem; justify-content: start; }
+  .desk-stats .uppercase { font-size: .68rem; letter-spacing: .025em; line-height: 1.35; }
+  .desk-stats .uppercase + div { display: none; }
+  .desk-stats .text-2xl { font-size: clamp(1rem, 4.7vw, 1.28rem); line-height: 1.2; overflow-wrap: anywhere; }
+  .desk-stats .mt-3 { margin-top: .4rem; }
+  .desk-stats p { font-size: 11px; line-height: 1.4; }
+  .desk-stats.grid-cols-3 { grid-template-columns: 1fr 1fr; }
+  .desk-stats.grid-cols-3 > :last-child { grid-column: span 2; }
+}
+
+/* Size tables against their panel. A landscape tablet can lose 224px to the sidebar. */
+.table-frame { container: ledger / inline-size; }
+.table-frame td { overflow-wrap: anywhere; }
+.table-frame td .truncate { white-space: normal; overflow: visible; }
+@container ledger (max-width: 1020px) {
+  .stacked-table, .stacked-table tbody { display: block; }
+  .stacked-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .stacked-table tbody tr {
+    display: grid; grid-template-columns: minmax(0,1.2fr) minmax(0,1fr); align-items: start;
+    gap: .8rem 1rem; padding: 1rem; border: 1px solid hsl(var(--border)); border-radius: 14px;
+    background: hsl(var(--card));
+  }
+  .stacked-table tr + tr { margin-top: .75rem; }
+  .stacked-table td { display: block; padding: 0; overflow-wrap: anywhere; font-size: .8rem; }
+  .stacked-table td::before { display: block; content: attr(data-label); color: hsl(var(--muted-foreground)); font-size: 11px; margin-bottom: 3px; }
+  .stacked-table td[data-field=member_name] { order: -3; }
+  .stacked-table td:is([data-field=full_name],[data-field=name]) { grid-column: 1 / -1; }
+  .stacked-table td > div { min-width: 0; }
+  .stacked-table td:is([data-field=actions],[data-field=action]) { min-width: 0; }
+  .stacked-table td[data-field=actions] > div > button:has(span) { flex-basis: 7rem; }
+  .stacked-table td[data-field=actions] > div > button[title] { flex-direction: column; }
+  .stacked-table tr:has(td[data-field=experience_years]) td[data-field=phone] { grid-column: 1 / -1; }
+  .stacked-table td[data-field=actions] > div { flex-wrap: wrap; }
+  .stacked-table td[data-field=actions] > div > button[title] { min-width: 4.25rem; }
+  .stacked-table td:is([data-field=action],[data-field=actions]) > div > button { padding: .5rem; height: auto; }
+  .stacked-table td[data-field=action] > div { flex-wrap: wrap; }
+  .stacked-table td[data-field=full_name] div > span { white-space: normal; }
+  .stacked-table td[data-field=actions] button { display: flex; align-items: center; justify-content: center; gap: 5px; }
+  .stacked-table td[data-field=actions] > div > button[title]:not(:has(span))::after { content: attr(title); font-size: .7rem; }
+  .stacked-table td[data-field=actions]::before { display: none; }
+  .money-desk .inline-flex:has(> button[aria-pressed]) { width: 100%; }
+  .stacked-table td:is([data-field=amount], [data-field=remaining]) { order: -2; text-align: right; }
+  .stacked-table td:is([data-field=amount], [data-field=remaining]) span:first-child,
+  .stacked-table td[data-field=member_name] span:first-child { font-size: .94rem; line-height: 1.35; font-family: inherit; white-space: normal; }
+  .stacked-table td:is([data-field=action], [data-field=actions], [data-field=receipt_number], [data-label=""]) { grid-column: 1 / -1; }
+  .stacked-table td:is([data-field=action],[data-field=actions],[data-label=""]) { order: 5; }
+  .stacked-table td button { min-height: 42px; font-size: .83rem; }
+  .stacked-table td > div > button { flex: 1; }
+  .stacked-table td > button { width: 100%; }
+  .money-desk .stacked-table tr:has(td[data-field=task_state]) { gap: .6rem .85rem; padding: .8rem; }
+  .money-desk .stacked-table td[data-field=task_state] + td[data-field=action] {
+    grid-column: 2; align-self: center;
+  }
+  .money-desk .stacked-table td[data-field=action]::before { display: none; }
+}
+@media print {
+  .gym-shell, .gym-shell main, .gym-shell > div { display: block; overflow: visible; height: auto; }
+  .gym-shell main { padding: 0; }
+}
+@media (max-width: 639px) {
+  .money-desk > div:first-child { padding-bottom: 0; margin-bottom: 0; border: none; }
+  .money-desk > div:first-child > div:first-child { display: none; }
+  .money-desk > div:first-child > div:last-child, .money-desk > div:first-child > div:last-child > div { width: 100%; }
+  .money-desk > div:first-child button { flex: 1 1 auto; min-height: 42px; }
+  .money-desk .desk-stats { gap: 7px; }
+  .money-desk .desk-stats > div > div { padding: .6rem .7rem; }
+  .money-desk .desk-stats p { font-size: .68rem; margin-top: 3px; }
+  .money-desk .desk-stats.grid-cols-3 > :last-child > div { display: flex; flex-direction: row; align-items: center; justify-content: space-between; }
+  .money-desk .desk-stats.grid-cols-3 > :last-child .mt-3 { margin-top: 0; }
+  .money-desk .desk-stats.grid-cols-3 > :last-child p { display: block; margin: 0; max-width: 40%; }
+}
+@container ledger (min-width: 650px) and (max-width: 1020px) {
+  .stacked-table tbody tr { grid-template-columns: repeat(4, minmax(0,1fr)); align-items: center; gap: 1rem; }
+  .stacked-table td:is([data-field=full_name],[data-field=name],[data-field=receipt_number]) { grid-column: span 2; }
+  .stacked-table td:is([data-field=amount],[data-field=remaining]) { order: 0; text-align: left; }
+  .stacked-table td:is([data-field=action],[data-field=actions],[data-label=""]) { grid-column: span 2; }
+  .money-desk .stacked-table td[data-field=task_state] + td[data-field=action] { grid-column: span 2; }
+}
+.gym-shell main :is(h1,h2,h3,h4,.gym-button,.page-heading > div) { overflow-wrap: anywhere; min-width: 0; }
+.gym-shell .gym-button { height: auto; min-height: 2.25rem; max-width: 100%; }
+.gym-shell .gym-button > svg { flex-shrink: 0; }
+.gym-shell .page-heading > div > div:has(> button) { flex-wrap: wrap; max-width: 100%; }
+.gym-shell .page-heading > div > div > button { flex: 1 0 auto; }
+.gym-shell .page-heading > div > div > button:only-child { flex: 0 1 auto; }
+.gym-shell .trainer-tabs button { padding-inline: .6rem; }
+.gym-shell .pass-controls > div { flex-wrap: wrap; flex: 1 1 14rem; }
+.gym-shell .pass-controls button { flex: 1 0 auto; }
+.gym-shell .member-panels :is(img,canvas,svg) { max-width: 100%; }
+.gym-shell .member-panels > div > div { min-width: 0; }
+.gym-shell .member-panels > div > div > .flex:has(h3) { flex-wrap: wrap; gap: .5rem; }
+.gym-shell .contract-totals { grid-template-columns: repeat(auto-fit,minmax(min(100%,6.5rem),1fr)); }
+.gym-shell :is(.balance-summary,.desk-stats,.contract-totals) { overflow-wrap: anywhere; }
+.gym-shell .desk-stats > div { min-width: 0; }
+@media (max-width: 1023px) {
+  .gym-shell .gym-button,.gym-shell .trainer-tabs > button { min-height: 42px; }
+  .gym-shell .phone-nav a { min-width: 0; text-align: center; }
+  .gym-shell .desk-stats > div > div > div > span { min-width: 0; }
+}
+@media (max-width: 639px) {
+  .gym-shell .contract-totals { grid-template-columns: 1fr; }
+  .gym-shell :is(.contract-totals,.balance-summary) > div { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .3rem; }
+  .gym-shell .balance-summary { grid-template-columns: 1fr; gap: .25rem; }
+  .gym-shell .balance-summary > div { padding-block: .25rem; }
+  .gym-shell .pass-controls > button { flex: 1 1 100%; }
+  .gym-shell [data-digital-pass] { padding: .75rem; }
+  .gym-shell .trainer-tabs > button:last-child { flex-basis: 100%; }
+  .gym-shell .money-desk .page-heading > div > div > button { flex: 1 1 auto; height: auto; }
+}
+@media (max-width: 359px) {
+  .gym-shell .phone-nav a { font-size: 10px; }
+  .gym-shell .money-desk .page-heading > div > div > button { padding-inline: .4rem; }
+  .gym-shell .member-panels > div > div { padding: .75rem; }
+}
+.gym-shell .receipt-range {
+  display: flex; flex: 1 1 40rem; gap: .5rem; align-items: center; flex-wrap: wrap; min-width: 0;
+}
+.gym-shell .receipt-range label {
+  display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex: 1 1 13.5rem;
+  font-size: .75rem; color: hsl(var(--muted-foreground)); font-weight: 550;
+}
+.gym-shell .receipt-range input { flex: 0 1 11rem; }
+.gym-shell .receipt-range select { flex: 1 1 9rem; }
+.gym-shell .booking-filters > :is(select,input) { flex: 1 1 11.5rem; }
+.gym-shell .trainer-day { max-width: 100%; justify-content: space-between; }
+.gym-shell input:is([type=date],[type=time]) { min-width: 0; padding-inline: .45rem; }
+.gym-shell input::-webkit-date-and-time-value { min-height: 1.25em; }
+@media (max-width: 767px) {
+  .gym-shell .receipt-range select { flex: 1 1 100%; }
+  .gym-shell .receipt-range .gym-button { padding-inline: .4rem; }
+  .gym-shell .trainer-day input { order: 4; flex: 1 1 100%; }
+  .gym-shell .trainer-day { width: 100%; }
+  .gym-shell .booking-filters > div:first-child { width: 100%; }
+  .gym-shell .booking-filters select { flex: 1 1 100%; }
+  .gym-shell [role=dialog] :is(input[type=time],input[type=date]) { max-width: 100%; }
 }

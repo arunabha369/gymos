@@ -268,8 +268,8 @@ export function Members() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Members Management"
-        description="Manage your gym members and their membership status."
+        title="Member directory"
+        description="Find a member by name, phone or ID."
         actions={
           <div className="flex items-center gap-2">
             {canSeeMoney(profile?.role) && (
@@ -290,7 +290,7 @@ export function Members() {
         <div className="relative flex-1">
           <Search className="absolute left-3 top-2.5 w-4 h-4 text-muted-foreground pointer-events-none" />
           <Input
-            placeholder="Search by name, phone, code or email..."
+            aria-label="Find by name, phone, code or email" placeholder="Find a member"
             value={search}
             onChange={(e) => {
               setSearch(e.target.value)
@@ -327,7 +327,7 @@ export function Members() {
       </div>
 
       <div className="rounded-xl border border-border bg-card overflow-hidden">
-        <DataTable
+        <DataTable mobileCards
           columns={columns}
           data={members}
           isLoading={loading}

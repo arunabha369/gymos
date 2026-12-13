@@ -1,137 +1,71 @@
+import { exactCount } from './reportService'
 import { supabase } from '@/lib/supabase'
-import { fetchPendingDues } from '@/services/paymentService'
+import { operationsSummary, ownerSummary, listRenewals, listReceipts } from '@/services/financeService'
+import { businessDate, addDays } from '@/lib/businessDate'
 
 /**
  * Service module for Dashboard metrics and queries in a single-gym Supabase project
  */
 
-export async function fetchDashboardMetrics() {
+async function settle(promise) {
+  try { return { value: await promise, error: null } } catch (error) { return { value: null, error } }
+}
+
+// A valid subscription and a person are different units. Keep these filters aligned
+// with operations_summary.active_people, which counts distinct eligible members.
+export async function fetchMembershipCounts(today) {
+  const term = () => supabase.from('memberships')
+    .select('id,members!inner(status)', { count: 'exact', head: true })
+    .eq('members.status', 'active').not('status', 'in', '(cancelled,pending)')
+    .lte('start_date', today).gte('end_date', today)
+  const lastDay = addDays(today, 6)
+  const [activeContracts, expiringContracts, expiredContracts] = await Promise.all([
+    exactCount(term().gt('end_date', lastDay)),
+    exactCount(term().lte('end_date', lastDay)),
+    exactCount(supabase.from('memberships').select('id', { count: 'exact', head: true })
+      .not('status', 'in', '(cancelled,pending)').lt('end_date', today))
+  ])
+  return {
+    activeContracts, expiringContracts, expiredContracts,
+    activeSubscriptions: activeContracts + expiringContracts,
+    totalMembershipsCount: activeContracts + expiringContracts + expiredContracts
+  }
+}
+
+export async function fetchDashboardMetrics({ from = null, to = null } = {}) {
   try {
-    const todayStr = new Date().toISOString().split('T')[0]
-    const sevenDaysLater = new Date()
-    sevenDaysLater.setDate(sevenDaysLater.getDate() + 7)
-    const sevenDaysLaterStr = sevenDaysLater.toISOString().split('T')[0]
+    const todayStr = businessDate()
+    const [totalRes, opsRes, ownerRes, msRes, newRes] = await Promise.all([
+      supabase.from('members').select('*', { count: 'exact', head: true }),
+      settle(operationsSummary()),
+      settle(ownerSummary(from, to)),
+      settle(fetchMembershipCounts(todayStr)),
+      supabase.from('members').select('*', { count: 'exact', head: true }).gte('joined_date', `${todayStr.slice(0, 7)}-01`).lte('joined_date', todayStr)
+    ])
 
-    // 1. Total Members
-    const { count: totalMembers } = await supabase
-      .from('members')
-      .select('*', { count: 'exact', head: true })
-
-    // 2. Active Members
-    const { count: activeMembers } = await supabase
-      .from('members')
-      .select('*', { count: 'exact', head: true })
-      .eq('status', 'active')
-
-    // 3. Complete Membership Status Breakdown from Supabase memberships table (Source of Truth)
-    const { data: membershipsData, error: membershipsError } = await supabase
-      .from('memberships')
-      .select('id, status, start_date, end_date')
-
-    if (membershipsError) {
-      console.error('[dashboardService] Error querying memberships table for chart:', membershipsError)
-    }
-
-    const allMemberships = membershipsData || []
-    let activeContractsCount = 0
-    let expiringContractsCount = 0
-    let expiredContractsCount = 0
-
-    allMemberships.forEach((m) => {
-      const status = (m.status || '').toLowerCase()
-      if (status === 'cancelled') return
-
-      const isFuture = m.start_date > todayStr
-      if (isFuture) return // Exclude SCHEDULED contracts from active/expiring/expired counts
-
-      const isCurrentTerm = m.start_date <= todayStr && m.end_date >= todayStr
-      const isPast = m.end_date < todayStr
-
-      if (isCurrentTerm) {
-        if (m.end_date <= sevenDaysLaterStr) {
-          expiringContractsCount += 1
-        } else {
-          activeContractsCount += 1
-        }
-      } else if (isPast) {
-        expiredContractsCount += 1
-      }
-    })
-
-    // 4. Today's Attendance
-    const { count: todayAttendance } = await supabase
-      .from('attendance_logs')
-      .select('*', { count: 'exact', head: true })
-      .gte('check_in_time', `${todayStr}T00:00:00.000Z`)
-
-    // 5. Monthly Revenue strictly calculated from public.payments (matching Payments page)
-    const currentMonthStr = new Date().toISOString().slice(0, 7) // YYYY-MM
-    const { data: paymentsData, error: payError } = await supabase
-      .from('payments')
-      .select('amount, paid_at, created_at, status')
-
-    if (payError) console.error('[dashboardService] Error querying payments for revenue:', payError)
-
-    const validPayments = (paymentsData || []).filter((p) => p.status !== 'failed')
-
-    const monthlyRevenue = validPayments.reduce((sum, p) => {
-      const paidDateStr = (p.paid_at || p.created_at || '').slice(0, 7)
-      return paidDateStr === currentMonthStr ? sum + (Number(p.amount) || 0) : sum
-    }, 0)
-
-    // 6. Pending Dues (Outstanding contract balances)
-    const pendingDuesList = await fetchPendingDues()
-    const pendingDuesTotalAmount = (pendingDuesList || []).reduce((sum, item) => sum + (Number(item.dueAmount) || 0), 0)
-
-    // 7. New Members this month
-    const firstDayStr = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}-01`
-    const { count: newMembersCount } = await supabase
-      .from('members')
-      .select('*', { count: 'exact', head: true })
-      .gte('joined_date', firstDayStr)
+    const ops = opsRes.value
+    const owner = ownerRes.value
+    // Owners and admins get money figures; other roles get null (not ₹0), so screens hide them.
+    // Any other failure is passed on, so the screen can say the figure is unavailable.
+    const ownerDenied = ownerRes.error?.code === 'PERMISSION_DENIED'
+    const moneyError = ownerRes.error && !ownerDenied ? ownerRes.error.message : null
 
     // 8. Trainer Operational Metrics (Real Supabase Data)
-    const todayObj = new Date()
+    const todayObj = new Date(`${todayStr}T12:00:00+05:30`)
     const dayKeys = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
-    const todayDayName = dayKeys[todayObj.getDay()]
+    const todayDayName = dayKeys[todayObj.getUTCDay()]
 
-    // Count sessions today
-    const { count: sessionsToday } = await supabase
-      .from('appointments')
-      .select('*', { count: 'exact', head: true })
-      .eq('appointment_date', todayStr)
-      .neq('status', 'cancelled')
-
-    // Count upcoming sessions
-    const { count: upcomingSessionsCount } = await supabase
-      .from('appointments')
-      .select('*', { count: 'exact', head: true })
-      .gte('appointment_date', todayStr)
-      .eq('status', 'scheduled')
-
-    // Count sessions this week
-    const dayOfWeek = todayObj.getDay()
-    const distanceToMon = dayOfWeek === 0 ? -6 : 1 - dayOfWeek
-    const monDate = new Date(todayObj)
-    monDate.setDate(todayObj.getDate() + distanceToMon)
-    const monStr = monDate.toISOString().split('T')[0]
-
-    const sunDate = new Date(monDate)
-    sunDate.setDate(monDate.getDate() + 6)
-    const sunStr = sunDate.toISOString().split('T')[0]
-
-    const { count: sessionsThisWeekCount } = await supabase
-      .from('appointments')
-      .select('*', { count: 'exact', head: true })
-      .gte('appointment_date', monStr)
-      .lte('appointment_date', sunStr)
-      .neq('status', 'cancelled')
-
-    // Calculate trainers available today
-    const { data: activeTrainersList } = await supabase
-      .from('trainers')
-      .select('id, name, status, weekly_schedule')
-      .eq('status', 'active')
+    const dayOfWeek = todayObj.getUTCDay()
+    const monStr = addDays(todayStr, dayOfWeek === 0 ? -6 : 1 - dayOfWeek)
+    const sunStr = addDays(monStr, 6)
+    const sessions = () => supabase.from('appointments').select('id', { count: 'exact', head: true })
+    const [daily, upcoming, weekly, trainers] = await Promise.all([
+      sessions().eq('appointment_date', todayStr).neq('status', 'cancelled'),
+      sessions().gte('appointment_date', todayStr).eq('status', 'scheduled'),
+      sessions().gte('appointment_date', monStr).lte('appointment_date', sunStr).neq('status', 'cancelled'),
+      supabase.from('trainers').select('id, weekly_schedule').eq('status', 'active')
+    ])
+    const activeTrainersList = trainers.data
 
     let trainersAvailableToday = 0
     ;(activeTrainersList || []).forEach((t) => {
@@ -147,24 +81,32 @@ export async function fetchDashboardMetrics() {
     })
 
     return {
-      totalMembers: totalMembers || 0,
-      activeMembers: activeMembers || 0,
-      expiringSoon: expiringContractsCount,
-      activeContracts: activeContractsCount,
-      expiringContracts: expiringContractsCount,
-      expiredContracts: expiredContractsCount,
-      totalMembershipsCount: allMemberships.length,
-      hasMembershipsQueryError: !!membershipsError,
-      todayAttendance: todayAttendance || 0,
-      monthlyRevenue: monthlyRevenue || 0,
-      pendingDues: pendingDuesTotalAmount || 0,
-      pendingDuesCount: (pendingDuesList || []).length,
-      newMembers: newMembersCount || 0,
-      expiredMemberships: expiredContractsCount,
-      sessionsToday: sessionsToday || 0,
-      trainersAvailableToday: trainersAvailableToday || 0,
-      upcomingSessionsCount: upcomingSessionsCount || 0,
-      sessionsThisWeekCount: sessionsThisWeekCount || 0
+      totalMembers: totalRes.count,
+      ...msRes.value,
+      hasMembershipsQueryError: !!msRes.error,
+      businessDate: todayStr,
+      todayAttendance: ops?.visits_today ?? null,
+      insideNow: ops?.inside_now ?? null,
+      uniqueVisitorsToday: ops?.unique_visitors_today ?? null,
+      activePeople: ops?.active_people ?? null,
+      expiringWithoutRenewal: ops?.expiring_without_successor_7d ?? null,
+      monthlyRevenue: owner ? Number(owner.collections?.gross || 0) : null,
+      collectedToday: owner ? Number(owner.today?.gross || 0) : null,
+      pendingDues: owner ? Number(owner.dues?.outstanding?.amount || 0) : null,
+      pendingDuesCount: owner ? Number(owner.dues?.outstanding?.instalments || 0) : null,
+      actionableDues: owner ? Number(owner.dues?.actionable?.amount || 0) : null,
+      actionablePeople: owner ? Number(owner.dues?.actionable?.people || 0) : null,
+      overdueDues: owner ? Number(owner.dues?.overdue?.amount || 0) : null,
+      exceptionsOpen: owner ? owner.exceptions_open : null,
+      legacyInReview: owner ? owner.legacy_contracts_in_review : null,
+      owner,
+      moneyError,
+      opsError: opsRes.error ? opsRes.error.message : null,
+      newMembers: newRes.count,
+      sessionsToday: daily.count,
+      trainersAvailableToday: activeTrainersList ? trainersAvailableToday : null,
+      upcomingSessionsCount: upcoming.count,
+      sessionsThisWeekCount: weekly.count
     }
   } catch (error) {
     console.error('[dashboardService] Error fetching dashboard metrics:', error)
@@ -173,67 +115,31 @@ export async function fetchDashboardMetrics() {
 }
 
 export async function fetchExpiringMemberships(limit = 10) {
-  try {
-    const todayStr = new Date().toISOString().split('T')[0]
-    const sevenDaysLater = new Date()
-    sevenDaysLater.setDate(sevenDaysLater.getDate() + 7)
-    const sevenDaysLaterStr = sevenDaysLater.toISOString().split('T')[0]
-
-    const { data, error } = await supabase
-      .from('memberships')
-      .select(`
-        id,
-        start_date,
-        end_date,
-        status,
-        price_paid,
-        members (id, full_name, member_code, phone),
-        membership_plans (id, name)
-      `)
-      .order('end_date', { ascending: true })
-
-    if (error) throw error
-    const rawList = data || []
-
-    // Filter strictly for ACTIVE contracts currently in effect (start_date <= today && end_date >= today)
-    const activeExpiring = rawList.filter((m) => {
-      const status = (m.status || '').toLowerCase()
-      if (status === 'cancelled') return false
-      const isFuture = m.start_date > todayStr
-      if (isFuture) return false // EXCLUDE SCHEDULED CONTRACTS!
-
-      const isCurrentTerm = m.start_date <= todayStr && m.end_date >= todayStr
-      return isCurrentTerm && m.end_date <= sevenDaysLaterStr
-    })
-
-    return activeExpiring.slice(0, limit)
-  } catch (error) {
-    console.error('[dashboardService] Error fetching expiring memberships:', error)
-    return []
-  }
+  // Terms ending in the next 7 days that have no renewal yet (a renewed term is not a task)
+  const res = await listRenewals({ days: 7, lapsedDays: 0 })
+  return (res.rows || []).slice(0, limit).map((r) => ({
+    id: r.membership_id,
+    start_date: r.start_date,
+    end_date: r.end_date,
+    status: 'active',
+    days_left: r.days_left,
+    outstanding: r.outstanding,
+    members: { id: r.member_id, full_name: r.member_name, member_code: r.member_code, phone: r.phone },
+    membership_plans: { id: r.plan_id, name: r.plan_name }
+  }))
 }
 
 export async function fetchRecentPayments(limit = 5) {
-  try {
-    const { data, error } = await supabase
-      .from('payments')
-      .select(`
-        id,
-        amount,
-        payment_method,
-        status,
-        paid_at,
-        members (id, full_name, member_code)
-      `)
-      .order('paid_at', { ascending: false })
-      .limit(limit)
-
-    if (error) throw error
-    return data || []
-  } catch (error) {
-    console.error('[dashboardService] Error fetching recent payments:', error)
-    return []
-  }
+  const res = await listReceipts({ limit, from: addDays(businessDate(), -30) })
+  return (res.rows || []).map((r) => ({
+    id: r.id,
+    amount: r.amount,
+    payment_method: r.payment_method,
+    status: r.status,
+    paid_at: r.paid_at,
+    receipt_number: r.receipt_number,
+    members: { id: r.member_id, full_name: r.member_name, member_code: r.member_code }
+  }))
 }
 
 export async function fetchRecentEnquiries(limit = 5) {

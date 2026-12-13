@@ -84,7 +84,7 @@ export function Website() {
   const websiteOff = settings && settings.is_website_enabled === false
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="min-h-screen bg-background text-foreground [overflow-wrap:anywhere]">
       {user && (
         <div className="flex items-center justify-center gap-2 bg-primary/15 px-4 py-2 text-xs font-medium text-primary">
           <Eye className="h-3.5 w-3.5" />
@@ -95,21 +95,21 @@ export function Website() {
 
       {/* Navigation */}
       <header className="sticky top-0 z-40 border-b border-border/50 bg-background/80 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
+        <div className="mx-auto flex min-h-16 gap-3 py-2 max-w-6xl items-center justify-between px-4 sm:px-6">
           <a href="#top" className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-xl bg-primary text-primary-foreground shadow-md shadow-primary/20">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-primary text-primary-foreground shadow-md shadow-primary/20">
               {logo ? <img src={logo} alt="" className="h-full w-full object-cover" /> : <Dumbbell className="h-5 w-5" />}
             </div>
             <span className="text-base font-bold tracking-tight">{gymName}</span>
           </a>
-          <nav className="hidden items-center gap-6 text-sm text-muted-foreground md:flex">
+          <nav className="hidden shrink-0 items-center gap-6 text-sm text-muted-foreground md:flex">
             {plans.length > 0 && <a href="#plans" className="hover:text-foreground">Plans</a>}
             {trainers.length > 0 && <a href="#trainers" className="hover:text-foreground">Trainers</a>}
             <a href="#visit" className="hover:text-foreground">Visit</a>
           </nav>
-          <div className="flex items-center gap-2">
-            <Link to="/login" className="hidden text-xs font-medium text-muted-foreground hover:text-foreground sm:inline">Staff login</Link>
-            <a href="#join"><Button size="sm" className="text-xs">Join now</Button></a>
+          <div className="flex shrink-0 items-center gap-2">
+            <Link to="/login" className="text-xs font-medium text-muted-foreground hover:text-foreground py-3">Staff login</Link>
+            <a href="#join"><Button size="sm" className="text-xs min-h-10">Join now</Button></a>
           </div>
         </div>
       </header>

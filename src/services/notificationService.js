@@ -1,4 +1,6 @@
 import { supabase } from '@/lib/supabase'
+import { businessDate } from '@/lib/businessDate'
+import { duesSummary, listRenewals } from '@/services/financeService'
 
 /**
  * Notification Service - Queries real-time operational database alerts in single-gym Supabase project
@@ -6,29 +8,24 @@ import { supabase } from '@/lib/supabase'
 
 export async function fetchLiveNotifications() {
   const alerts = []
-  const todayStr = new Date().toISOString().split('T')[0]
+  const todayStr = businessDate()
 
   try {
-    // 1. Expiring memberships (end_date <= next 7 days)
-    const sevenDaysLater = new Date()
-    sevenDaysLater.setDate(sevenDaysLater.getDate() + 7)
-    const sevenDaysLaterStr = sevenDaysLater.toISOString().split('T')[0]
-
-    const { count: expiringCount } = await supabase
-      .from('memberships')
-      .select('*', { count: 'exact', head: true })
-      .eq('status', 'active')
-      .lte('end_date', sevenDaysLaterStr)
-      .gte('end_date', todayStr)
-
-    if (expiringCount && expiringCount > 0) {
-      alerts.push({
-        id: 'n-expiring',
-        title: 'Expiring Subscriptions',
-        description: `${expiringCount} gym membership contract${expiringCount > 1 ? 's' : ''} expiring within 7 days.`,
-        type: 'amber',
-        path: '/membership-plans'
-      })
+    // 1. Terms ending in the next 7 days with no renewal yet (desk and above; trainers get none)
+    try {
+      const renewals = await listRenewals({ days: 7, lapsedDays: 0 })
+      const expiringCount = (renewals.rows || []).length
+      if (expiringCount > 0) {
+        alerts.push({
+          id: 'n-expiring',
+          title: 'Renewals Due',
+          description: `${expiringCount} membership${expiringCount > 1 ? 's' : ''} end within 7 days with no renewal yet.`,
+          type: 'amber',
+          path: '/follow-ups'
+        })
+      }
+    } catch (e) {
+      if (e?.code !== 'PERMISSION_DENIED') console.error('[notificationService] renewals:', e)
     }
 
     // 2. New uncontacted enquiries
@@ -47,20 +44,21 @@ export async function fetchLiveNotifications() {
       })
     }
 
-    // 3. Pending payment dues
-    const { count: pendingDuesCount } = await supabase
-      .from('payments')
-      .select('*', { count: 'exact', head: true })
-      .eq('status', 'pending')
-
-    if (pendingDuesCount && pendingDuesCount > 0) {
-      alerts.push({
-        id: 'n-dues',
-        title: 'Pending Member Dues',
-        description: `${pendingDuesCount} unpaid transaction record${pendingDuesCount > 1 ? 's' : ''} in ledger.`,
-        type: 'rose',
-        path: '/payments'
-      })
+    // 3. Instalments due today or overdue (not on hold)
+    try {
+      const dues = await duesSummary()
+      const people = Number(dues?.actionable?.people || 0)
+      if (people > 0) {
+        alerts.push({
+          id: 'n-dues',
+          title: 'Dues To Follow Up',
+          description: `${people} member${people > 1 ? 's have' : ' has'} an instalment due today or overdue.`,
+          type: 'rose',
+          path: '/follow-ups'
+        })
+      }
+    } catch (e) {
+      if (e?.code !== 'PERMISSION_DENIED') console.error('[notificationService] dues:', e)
     }
 
     // 4. Today's appointments

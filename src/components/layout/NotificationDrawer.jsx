@@ -45,7 +45,7 @@ export function NotificationDrawer() {
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 z-50 mt-2 w-80 sm:w-96 rounded-xl border border-border bg-popover p-4 text-popover-foreground shadow-2xl animate-in fade-in-80 slide-in-from-top-2">
+        <div className="absolute right-[-4.5rem] sm:right-0 z-50 mt-2 w-[calc(100vw-2rem)] sm:w-96 max-h-[75dvh] overflow-y-auto rounded-xl border border-border bg-popover p-4 text-popover-foreground shadow-2xl animate-in fade-in-80 slide-in-from-top-2">
           <div className="flex items-center justify-between pb-3 border-b border-border/40">
             <div className="flex items-center gap-2">
               <Bell className="w-4 h-4 text-primary" />
@@ -63,7 +63,7 @@ export function NotificationDrawer() {
           {notifications.length === 0 ? (
             <div className="py-6 text-center text-xs text-muted-foreground">
               <CheckCircle2 className="w-6 h-6 text-emerald-400 mx-auto mb-2 opacity-80" />
-              <span>All clear! No active operational alerts in Supabase.</span>
+              <span>All clear! No alerts right now.</span>
             </div>
           ) : (
             <div className="divide-y divide-border/40 max-h-80 overflow-y-auto my-1">
@@ -99,7 +99,7 @@ export function NotificationDrawer() {
           )}
 
           <div className="pt-2 border-t border-border/40 text-center">
-            <span className="text-[11px] text-muted-foreground font-medium">GymOS Operational Notifications &bull; Live Context</span>
+            <span className="text-[11px] text-muted-foreground font-medium">GymOS notifications</span>
           </div>
         </div>
       )}

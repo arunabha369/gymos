@@ -54,13 +54,6 @@ export async function fetchEnquiries({ status = 'all', search = '' } = {}) {
         )
       }
 
-      // 2. Second Priority: Exact full name match
-      if (!matchingMember && e.name && e.name.trim() !== '') {
-        matchingMember = memberList.find(
-          (m) => m.full_name && m.full_name.toLowerCase().trim() === e.name.toLowerCase().trim()
-        )
-      }
-
       // 3. Third Priority: Phone number match
       if (!matchingMember && e.phone && e.phone.trim() !== '') {
         const cleanEnquiryPhone = e.phone.replace(/[^0-9]/g, '')
@@ -69,12 +62,10 @@ export async function fetchEnquiries({ status = 'all', search = '' } = {}) {
         )
       }
 
+      // Reading the list never changes an enquiry. A matching email or phone is shown as a
+      // possible member so staff can mark it converted themselves; a shared name is not enough.
       if (matchingMember) {
-        if (e.status !== 'converted') {
-          // Auto-sync database record asynchronously to converted
-          updateEnquiryStatus(e.id, 'converted').catch(() => {})
-        }
-        return { ...e, status: 'converted', converted_member: matchingMember }
+        return { ...e, possible_member: matchingMember, converted_member: e.status === 'converted' ? matchingMember : null }
       }
 
       return e
