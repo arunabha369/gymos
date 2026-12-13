@@ -96,7 +96,7 @@ I have **not** run either step, or the migration, on the live database.
 
 ## 7. Bugs in the existing app fixed along the way
 
-- Dashboard used `navigate` without defining it (quick actions crashed).
+- Dashboard used `navigate` without defining it, so its quick links threw an error.
 - Member page passed the wrong props to Record payment, so it opened without the member.
 - Renew dialog used the wrong id for the current membership.
 - Dates were taken in UTC in about a dozen places, putting late-evening IST entries on the previous day.
