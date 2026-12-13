@@ -12,6 +12,8 @@ git show b7224ac:supabase/schema.sql > /tmp/gymos_baseline_schema.sql || { echo 
   || { echo "FAIL baseline schema"; tail -5 /tmp/t15.err; exit 1; }
 echo "ok - baseline schema loads"
 "${P[@]}" -d "$DB" >/dev/null <<'SQL'
+-- Simulate an older installation in this disposable upgrade database only.
+ALTER TABLE public.payments DROP COLUMN updated_at;
 INSERT INTO auth.users (id, email) VALUES ('00000000-0000-4000-8000-000000000001', 'owner@example.test');
 INSERT INTO public.membership_plans (id, name, duration_days, price) VALUES ('10000000-0000-4000-8000-000000000002', 'Monthly Test', 30, 2000);
 INSERT INTO public.members (id, member_code, full_name, phone) VALUES
@@ -33,6 +35,8 @@ for run in 1 2; do
   echo "ok - migration run $run applies cleanly"
 done
 AFTER=$("${P[@]}" -d "$DB" -c "SELECT count(*) || '/' || sum(amount) FROM public.payments")
+STAMPED=$("${P[@]}" -d "$DB" -c "SELECT count(updated_at) FROM public.payments")
+[ "$STAMPED" = 3 ] && echo "ok - upgrade supplies the missing receipt timestamp" || { echo "FAIL receipt timestamps"; exit 1; }
 [ "$BEFORE" = "$AFTER" ] && echo "ok - migration leaves every receipt as it was ($AFTER)" || { echo "FAIL receipts changed $BEFORE -> $AFTER"; exit 1; }
 ST=$("${P[@]}" -d "$DB" -c "SELECT string_agg(DISTINCT status, ',') FROM public.payments")
 [[ "$ST" == *partially_paid* ]] && echo "ok - migration does not rewrite statuses on its own" || { echo "FAIL statuses changed: $ST"; exit 1; }

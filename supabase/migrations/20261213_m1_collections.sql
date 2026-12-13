@@ -222,6 +222,8 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_memberships_one_successor
 CREATE INDEX IF NOT EXISTS idx_memberships_member_dates ON public.memberships (member_id, start_date, end_date);
 
 -- 2b. payments: idempotency, actor, source, provider id, FY sequence
+-- Some earlier installations lack the timestamp used by receipt writes and backfill.
+ALTER TABLE public.payments ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
 ALTER TABLE public.payments ADD COLUMN IF NOT EXISTS idempotency_key TEXT;
 ALTER TABLE public.payments ADD COLUMN IF NOT EXISTS actor_id UUID;
 ALTER TABLE public.payments ADD COLUMN IF NOT EXISTS collection_source TEXT;
