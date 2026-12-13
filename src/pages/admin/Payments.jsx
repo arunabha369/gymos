@@ -490,7 +490,7 @@ export function Payments() {
         <StatCard
           title={receiptScope === 'own_today' ? 'You Collected Today' : "Today's Collections"}
           value={todayTotals ? formatCurrency(todayTotals.gross_in_range) : '—'}
-          subtext={todayTotals ? `${todayTotals.receipts_in_range} receipts · ${formatDate(today)}` : (receiptsLoading || duesLoading ? 'Loading…' : 'Unavailable')}
+          subtext={todayTotals ? `${todayTotals.receipts_in_range} ${Number(todayTotals.receipts_in_range) === 1 ? 'receipt' : 'receipts'} · ${formatDate(today)}` : (receiptsLoading || duesLoading ? 'Loading…' : 'Unavailable')}
           icon={CreditCard}
         />
         <StatCard
@@ -502,14 +502,14 @@ export function Payments() {
         <StatCard
           title="Due Now"
           value={summary ? formatCurrency(summary.actionable?.amount) : '—'}
-          subtext={summary ? `${summary.actionable?.people || 0} people · overdue or due today` : (receiptsLoading || duesLoading ? 'Loading…' : 'Unavailable')}
+          subtext={summary ? `${summary.actionable?.people || 0} ${Number(summary.actionable?.people) === 1 ? 'person' : 'people'} · overdue or due today` : (receiptsLoading || duesLoading ? 'Loading…' : 'Unavailable')}
           icon={Clock}
           onClick={() => setBucket('actionable')}
         />
         <StatCard
           title="Owed In Total"
           value={summary ? formatCurrency(summary.outstanding?.amount) : '—'}
-          subtext={summary ? `${summary.outstanding?.instalments || 0} instalments, incl. not yet due` : (receiptsLoading || duesLoading ? 'Loading…' : 'Unavailable')}
+          subtext={summary ? `${summary.outstanding?.instalments || 0} ${Number(summary.outstanding?.instalments) === 1 ? 'instalment' : 'instalments'}, incl. not yet due` : (receiptsLoading || duesLoading ? 'Loading…' : 'Unavailable')}
           icon={AlertCircle}
           onClick={() => setBucket('all')}
         />
