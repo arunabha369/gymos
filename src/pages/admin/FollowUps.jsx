@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { PageHeader } from '@/components/ui/page-header'
 import { StatCard } from '@/components/ui/stat-card'
 import { Button } from '@/components/ui/button'
@@ -21,7 +22,8 @@ const BUCKET_BADGE = { overdue: 'rose', due_today: 'amber', future: 'sky', undat
  * renewal. Every number here comes from the database; nothing is sent automatically.
  */
 export function FollowUps() {
-  const [tab, setTab] = useState('dues')
+  const [searchParams] = useSearchParams()
+  const [tab, setTab] = useState(() => (['dues', 'followup', 'renewals'].includes(searchParams.get('tab')) ? searchParams.get('tab') : 'dues'))
   const [search, setSearch] = useState('')
   const [dueRows, setDueRows] = useState([])
   const [followupRows, setFollowupRows] = useState([])

@@ -12,6 +12,7 @@ import { RecordPaymentModal } from '@/components/admin/payments/RecordPaymentMod
 import { QuickCheckInModal } from '@/components/admin/attendance/QuickCheckInModal'
 import { AssignMembershipModal } from '@/components/admin/memberships/AssignMembershipModal'
 import { RenewMembershipModal } from '@/components/admin/memberships/RenewMembershipModal'
+import { OwnerCharts } from '@/components/admin/dashboard/OwnerCharts'
 import { useAuth } from '@/hooks/useAuth'
 import { canSeeMoney } from '@/lib/access'
 import { useToast } from '@/hooks/useToast'
@@ -332,6 +333,9 @@ export function Dashboard() {
           </div>
         </div>
       </div>
+
+      {/* OWNER MONEY CHARTS (owner/admin only; same figures as Payments and Reports) */}
+      {showMoney && metrics?.owner && <OwnerCharts owner={metrics.owner} />}
 
       {/* CHARTS SECTION */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
