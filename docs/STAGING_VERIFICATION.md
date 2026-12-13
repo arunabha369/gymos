@@ -27,3 +27,21 @@ Every write is rolled back, so the data is unchanged.
 
 ## Not yet checked
 The signed-in screens in a browser (dashboard charts, PDF receipts, mobile layouts, role-based menus). These need someone signed in to the preview. The test logins are in a private file outside the repo, never in code or chat.
+
+## Update, 13 Dec 2026 (afternoon): exact Collect target and remaining M1 items
+
+**Collect now opens the exact membership and instalment.**
+- The Collect buttons on Follow-ups and Payments pass the row's `membership_id` and `instalment_id` (from `list_dues`) to `RecordPaymentModal.jsx`, not just the member.
+- The modal uses exactly those. It no longer falls back to the first member, the first membership (`list[0]`) or the oldest instalment when a target was given. A requested instalment is paid on its own (`split = false`).
+- If the requested membership or instalment is gone or already paid, the modal says so, fills nothing in, and blocks Record payment until staff choose one themselves.
+- The database already refuses a membership/instalment pair that doesn't belong together (`INSTALMENT_NOT_FOUND`, `CONTRACT_NOT_FOUND`), so the server stays the final check.
+- Regression tests: `tests/db/test_18_exact_collect_target.sql` (a member with two memberships and open instalments in both, 13 checks) and `tests/unit/collectTarget.test.js` (11 tests).
+
+**Remaining M1 items from GYMOS_BUILD.md finished:**
+- `/payments` tabs and dues buckets are in the URL, e.g. `/payments?tab=dues&bucket=overdue` (brief 4.3 item 4).
+- Dashboard cards open the exact list: Collected this month → receipts, Due now → dues "due now", Expiring soon → renewals, Today check-ins → attendance (4.3 item 8).
+- Member page has one ordered timeline: joining, memberships and renewals, visits, payments, open due dates, calls, promises and notes, with filters (4.3 item 6). Calls and notes come from a new read-only RPC `member_contact_history` (owner, admin, desk only; trainers, inactive and anonymous refused, `test_19`, 10 checks). Applied to gymos-staging only.
+
+**Results:** `npm run test:unit` 35/35, `npm run test:db` 19/19, `npm run build` clean.
+
+**Staging members with two or three memberships that each owe money:** PF-0199, PF-0177, PF-0186, PF-0025, PF-0125 (synthetic).

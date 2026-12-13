@@ -60,7 +60,8 @@ import {
 import { businessDate } from '@/lib/businessDate'
 import { useAuth } from '@/hooks/useAuth'
 import { canSeeMoney } from '@/lib/access'
-import { memberContracts } from '@/services/financeService'
+import { memberContracts, memberContactHistory } from '@/services/financeService'
+import { MemberTimeline } from '@/components/admin/members/MemberTimeline'
 import { isCashIn } from '@/lib/money'
 
 function formatVal(val) {
@@ -179,6 +180,8 @@ export function MemberDetails() {
   const [showAllAttendance, setShowAllAttendance] = useState(false)
   // Balances per membership as the database counts them (null = could not load)
   const [contractTotals, setContractTotals] = useState({})
+  const [contactHistory, setContactHistory] = useState([])
+  const [contactHistoryError, setContactHistoryError] = useState(null)
   const [totalsError, setTotalsError] = useState(null)
 
   const loadMemberData = useCallback(async () => {
@@ -194,6 +197,13 @@ export function MemberDetails() {
       } else {
         setMember(data)
         if (canSeeMoney(profile?.role)) {
+          memberContactHistory(data.id)
+            .then((rows) => { setContactHistory(Array.isArray(rows) ? rows : []); setContactHistoryError(null) })
+            .catch((e) => {
+              console.error('[MemberDetails] contact history:', e)
+              setContactHistory([])
+              setContactHistoryError(e.message || 'failed')
+            })
           memberContracts(data.id)
             .then((rows) => {
               const map = {}
@@ -1234,6 +1244,15 @@ export function MemberDetails() {
               </div>
             )
           })()}
+
+          <MemberTimeline
+            member={member}
+            contracts={Object.values(contractTotals)}
+            contacts={contactHistory}
+            contactsError={contactHistoryError}
+            includeMoney={canSeeMoney(profile?.role)}
+            today={businessDate()}
+          />
 
           {/* Attendance History & Stats Card */}
           <div className="p-5 rounded-2xl border border-border bg-card space-y-4 shadow-sm">

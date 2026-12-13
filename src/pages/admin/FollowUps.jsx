@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input'
 import { DataTable } from '@/components/ui/data-table'
 import { Tabs } from '@/components/ui/tabs'
 import { RecordPaymentModal } from '@/components/admin/payments/RecordPaymentModal'
+import { collectTargetFromDuesRow } from '@/lib/collectTarget'
 import { RenewMembershipModal } from '@/components/admin/memberships/RenewMembershipModal'
 import { ReminderPreviewDialog } from '@/components/admin/followups/ReminderPreviewDialog'
 import { listDues, duesSummary, listRenewals } from '@/services/financeService'
@@ -133,7 +134,7 @@ export function FollowUps() {
           <Button
             size="sm"
             className="h-7 text-[11px]"
-            onClick={() => setCollectFor({ id: r.member_id, full_name: r.member_name, member_code: r.member_code })}
+            onClick={() => setCollectFor(collectTargetFromDuesRow(r))}
           >
             Collect
           </Button>
@@ -297,7 +298,14 @@ export function FollowUps() {
       />
 
       {collectFor && (
-        <RecordPaymentModal isOpen={!!collectFor} onClose={() => setCollectFor(null)} member={collectFor} onSuccess={load} />
+        <RecordPaymentModal
+        isOpen={!!collectFor}
+        onClose={() => setCollectFor(null)}
+        member={collectFor?.member || null}
+        membershipId={collectFor?.membershipId || null}
+        instalmentId={collectFor?.instalmentId || null}
+        onSuccess={load}
+      />
       )}
       {renewFor && (
         <RenewMembershipModal

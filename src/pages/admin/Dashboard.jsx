@@ -259,12 +259,14 @@ export function Dashboard() {
             value={metrics?.expiringWithoutRenewal ?? metrics?.expiringSoon ?? 0}
             subtext="Ends in 7 days, not yet renewed"
             icon={Clock}
+            onClick={() => navigate('/follow-ups?tab=renewals')}
           />
           <StatCard
             title="Today Check-ins"
             value={metrics?.todayAttendance || 0}
             subtext={`${metrics?.insideNow || 0} inside now · ${metrics?.uniqueVisitorsToday || 0} people today`}
             icon={CalendarCheck}
+            onClick={() => navigate('/attendance')}
           />
           {showMoney && (
             <>
@@ -273,13 +275,14 @@ export function Dashboard() {
             value={metrics?.monthlyRevenue == null ? '—' : formatCurrency(metrics.monthlyRevenue)}
             subtext={metrics?.moneyError ? 'Could not load money figures' : `Today ${formatCurrency(metrics?.collectedToday || 0)} · paid and part-paid receipts`}
             icon={CreditCard}
+            onClick={() => navigate('/payments?tab=receipts')}
           />
           <StatCard
             title="Due Now"
             value={metrics?.actionableDues == null ? '—' : formatCurrency(metrics.actionableDues)}
             subtext={metrics?.actionableDues == null ? 'Could not load dues' : `${metrics.actionablePeople} people · ${formatCurrency(metrics.pendingDues)} owed in total`}
             icon={AlertCircle}
-            onClick={() => navigate('/follow-ups')}
+            onClick={() => navigate('/payments?tab=dues&bucket=actionable')}
           />
             </>
           )}

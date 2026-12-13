@@ -21,7 +21,7 @@ BEGIN
              'assign_or_renew', 'collect_payment', 'apply_unallocated_receipt', 'set_instalment_due_date',
              'confirm_legacy_contract', 'resolve_reconciliation_exception', 'list_dues', 'dues_summary',
              'list_renewals', 'owner_summary', 'collection_series', 'list_receipts', 'list_reconciliation_exceptions',
-             'member_contracts', 'member_entitlement', 'operations_summary', 'reminder_preview', 'log_contact',
+             'member_contracts', 'member_contact_history', 'member_entitlement', 'operations_summary', 'reminder_preview', 'log_contact',
              'set_communication_preference', 'set_trainer_assignment', 'm1_apply_backfill', 'm1_reconciliation_report')
   LOOP
     EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM PUBLIC, anon, authenticated', f.sig);

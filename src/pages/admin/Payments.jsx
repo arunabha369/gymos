@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { PageHeader } from '@/components/ui/page-header'
 import { downloadCsv, stamp, localDateTime } from '@/utils/csvExport'
 import { StatCard } from '@/components/ui/stat-card'
@@ -9,6 +10,7 @@ import { Badge } from '@/components/ui/badge'
 import { DataTable } from '@/components/ui/data-table'
 import { Tabs } from '@/components/ui/tabs'
 import { RecordPaymentModal } from '@/components/admin/payments/RecordPaymentModal'
+import { collectTargetFromDuesRow } from '@/lib/collectTarget'
 import { ReceiptModal } from '@/components/admin/payments/ReceiptModal'
 import { useToast } from '@/hooks/useToast'
 import { useAuth } from '@/hooks/useAuth'
@@ -35,13 +37,31 @@ function monthStart(day) {
   return `${day.slice(0, 7)}-01`
 }
 
+const PAYMENT_TABS = ['receipts', 'dues', 'exceptions']
+const DUES_BUCKETS = ['actionable', 'overdue', 'due_today', 'future', 'undated', 'all']
+
 export function Payments() {
   const { toast } = useToast()
   const { profile } = useAuth()
   const isAdmin = isAdminRole(profile?.role)
   const today = businessDate()
 
-  const [activeTab, setActiveTab] = useState('receipts')
+  // Tab and dues bucket live in the URL, e.g. /payments?tab=dues&bucket=overdue, so links open the exact list
+  const [searchParams, setSearchParams] = useSearchParams()
+  const activeTab = PAYMENT_TABS.includes(searchParams.get('tab')) ? searchParams.get('tab') : 'receipts'
+  const bucket = DUES_BUCKETS.includes(searchParams.get('bucket')) ? searchParams.get('bucket') : 'actionable'
+  const setActiveTab = (tab) => setSearchParams((prev) => {
+    const next = new URLSearchParams(prev)
+    next.set('tab', tab)
+    if (tab !== 'dues') next.delete('bucket')
+    return next
+  }, { replace: true })
+  const setBucket = (b) => setSearchParams((prev) => {
+    const next = new URLSearchParams(prev)
+    next.set('tab', 'dues')
+    next.set('bucket', b)
+    return next
+  }, { replace: true })
 
   // Receipts
   const [from, setFrom] = useState(monthStart(today))
@@ -58,7 +78,6 @@ export function Payments() {
   const [todayTotals, setTodayTotals] = useState(null)
 
   // Dues
-  const [bucket, setBucket] = useState('actionable')
   const [dues, setDues] = useState([])
   const [duesLoading, setDuesLoading] = useState(false)
   const [duesError, setDuesError] = useState(null)
@@ -189,8 +208,8 @@ export function Payments() {
     }
   }
 
-  const handleOpenRecordModal = (member = null) => {
-    setTargetMemberForPayment(member)
+  const handleOpenRecordModal = (target = null) => {
+    setTargetMemberForPayment(target) // { member, membershipId, instalmentId } or null
     setIsRecordModalOpen(true)
   }
 
@@ -356,7 +375,7 @@ export function Payments() {
       render: (row) => (
         <Button
           size="sm"
-          onClick={() => handleOpenRecordModal({ id: row.member_id, full_name: row.member_name, member_code: row.member_code })}
+          onClick={() => handleOpenRecordModal(collectTargetFromDuesRow(row))}
           className="h-7 text-[11px] px-2.5 bg-primary hover:bg-primary/90"
         >
           Collect
@@ -445,14 +464,14 @@ export function Payments() {
           value={summary ? formatCurrency(summary.actionable?.amount) : '—'}
           subtext={summary ? `${summary.actionable?.people || 0} people · overdue or due today` : 'Could not load'}
           icon={Clock}
-          onClick={() => { setActiveTab('dues'); setBucket('actionable') }}
+          onClick={() => setBucket('actionable')}
         />
         <StatCard
           title="Owed In Total"
           value={summary ? formatCurrency(summary.outstanding?.amount) : '—'}
           subtext={summary ? `${summary.outstanding?.instalments || 0} instalments, incl. not yet due` : 'Could not load'}
           icon={AlertCircle}
-          onClick={() => { setActiveTab('dues'); setBucket('all') }}
+          onClick={() => setBucket('all')}
         />
       </div>
 
@@ -528,7 +547,7 @@ export function Payments() {
         {activeTab === 'dues' && (
           <div className="space-y-3">
             <div className="flex flex-wrap items-center gap-2">
-              {['actionable', 'overdue', 'due_today', 'future', 'undated', 'all'].map((b) => (
+              {DUES_BUCKETS.map((b) => (
                 <Button
                   key={b}
                   size="sm"
@@ -584,7 +603,9 @@ export function Payments() {
             setIsRecordModalOpen(false)
             setTargetMemberForPayment(null)
           }}
-          member={targetMemberForPayment}
+          member={targetMemberForPayment?.member || null}
+          membershipId={targetMemberForPayment?.membershipId || null}
+          instalmentId={targetMemberForPayment?.instalmentId || null}
           onSuccess={reloadAll}
         />
       )}

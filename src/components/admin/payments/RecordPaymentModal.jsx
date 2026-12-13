@@ -14,17 +14,32 @@ import { newRequestKey } from '@/lib/finance'
 import { toPaise } from '@/lib/money'
 import { formatCurrency, formatDate } from '@/lib/utils'
 import { ReceiptModal } from '@/components/admin/payments/ReceiptModal'
+import { pickMembership, pickInstalment, checkCollectRequest, collectPayloadTarget, choiceClearsError, COLLECT_TARGET_ERRORS } from '@/lib/collectTarget'
 import { DollarSign, Receipt, CreditCard, ShieldCheck, CheckCircle2, AlertCircle, Printer, Eye } from 'lucide-react'
 
-export function RecordPaymentModal({ isOpen, onClose, member = null, membership = null, onSuccess }) {
+export function RecordPaymentModal({
+  isOpen,
+  onClose,
+  member = null,
+  membership = null,
+  membershipId = null,
+  instalmentId = null,
+  onSuccess
+}) {
   const { toast } = useToast()
+  // What the screen asked for. When set, exactly these are used; nothing else is picked silently.
+  const requestedMembershipId = membershipId || membership?.id || null
+  const requestedInstalmentId = instalmentId || null
+  const [targetError, setTargetError] = useState(null)
+  const [membershipLocked, setMembershipLocked] = useState(false)
+  const [instalmentLocked, setInstalmentLocked] = useState(false)
 
   const [loading, setLoading] = useState(false)
   const [membersList, setMembersList] = useState([])
   const [selectedMemberId, setSelectedMemberId] = useState(member?.id || '')
   
   const [contractsList, setContractsList] = useState([])
-  const [selectedMembershipId, setSelectedMembershipId] = useState(membership?.id || '')
+  const [selectedMembershipId, setSelectedMembershipId] = useState('')
 
   const [amountPaidNow, setAmountPaidNow] = useState('')
   const [paymentMethod, setPaymentMethod] = useState('cash')
@@ -43,6 +58,13 @@ export function RecordPaymentModal({ isOpen, onClose, member = null, membership 
       if (!isOpen) return
       setIsSuccessStep(false)
       setCreatedPayment(null)
+      setTargetError(checkCollectRequest({ membershipId: requestedMembershipId, instalmentId: requestedInstalmentId }))
+      // Start clean on every open, so a previous member or membership never carries over
+      setSelectedMembershipId('')
+      setContractsList([])
+      setMembershipLocked(false)
+      setInstalmentLocked(false)
+      if (!member) setSelectedMemberId('')
 
       if (member) {
         setSelectedMemberId(member.id)
@@ -51,9 +73,7 @@ export function RecordPaymentModal({ isOpen, onClose, member = null, membership 
           const res = await fetchMembers({ limit: 100 })
           const list = Array.isArray(res) ? res : res?.members || []
           setMembersList(list)
-          if (list.length > 0 && !selectedMemberId) {
-            setSelectedMemberId(list[0].id)
-          }
+          // No member is chosen for the user; they pick one from the list
         } catch (err) {
           console.error('[RecordPaymentModal] Error loading members list:', err)
           setMembersList([])
@@ -72,12 +92,10 @@ export function RecordPaymentModal({ isOpen, onClose, member = null, membership 
         const list = Array.isArray(res) ? res : res?.memberships || []
         setContractsList(list)
 
-        if (list.length > 0) {
-          const target = membership ? list.find((m) => m.id === membership.id) || list[0] : list[0]
-          setSelectedMembershipId(target.id)
-        } else {
-          setSelectedMembershipId('')
-        }
+        const pick = pickMembership(requestedMembershipId, list)
+        setMembershipLocked(pick.locked)
+        setSelectedMembershipId(pick.id)
+        if (pick.error) setTargetError(pick.error)
       } catch (err) {
         console.error('[RecordPaymentModal] Error loading contracts list:', err)
         setContractsList([])
@@ -85,7 +103,7 @@ export function RecordPaymentModal({ isOpen, onClose, member = null, membership 
     }
 
     loadContracts()
-  }, [isOpen, selectedMemberId, membership])
+  }, [isOpen, selectedMemberId, requestedMembershipId])
 
   // 3. Balance of the selected membership, as the database sees it
   const safeMembersList = Array.isArray(membersList) ? membersList : (membersList?.members || [])
@@ -109,15 +127,19 @@ export function RecordPaymentModal({ isOpen, onClose, member = null, membership 
       try {
         const s = await fetchMembershipFinancialSummary(selectedMembershipId)
         setSummary(s)
-        // Default to the oldest open instalment, which is what the member usually means to clear
-        const firstOpen = (s.instalments || []).find((i) => Number(i.remaining) > 0)
-        setAmountPaidNow(firstOpen ? String(Number(firstOpen.remaining)) : '')
+        // A requested instalment only applies to the membership it was requested with
+        const wanted = selectedMembershipId === requestedMembershipId ? requestedInstalmentId : null
+        const pick = pickInstalment(wanted, s.instalments || [])
+        setInstalmentLocked(pick.locked)
+        setSelectedInstalmentId(pick.id)
+        setAmountPaidNow(pick.amount)
+        if (pick.error) setTargetError(pick.error)
       } catch (err) {
         setSummaryError(err.message || 'Could not load the balance.')
       }
     }
     loadSummary()
-  }, [isOpen, selectedMembershipId])
+  }, [isOpen, selectedMembershipId, requestedMembershipId, requestedInstalmentId])
 
   const priceAfterDiscount = Number(summary?.contractAmount || 0)
   const planActualPrice = Number(summary?.planPrice || priceAfterDiscount)
@@ -148,6 +170,11 @@ export function RecordPaymentModal({ isOpen, onClose, member = null, membership 
       return
     }
 
+    if (targetError) {
+      toast.error('Nothing recorded', COLLECT_TARGET_ERRORS[targetError] || 'Close this and try again.')
+      return
+    }
+
     if (!selectedMemberId || !selectedMembershipId) {
       toast.error('Check the form', 'Choose a member and a membership.')
       return
@@ -174,9 +201,7 @@ export function RecordPaymentModal({ isOpen, onClose, member = null, membership 
       // so the database returns the first receipt instead of saving a second one.
       const newPayment = await recordPayment({
         request_key: requestKey,
-        membership_id: selectedMembershipId,
-        instalment_id: selectedInstalmentId || null,
-        split: !selectedInstalmentId,
+        ...collectPayloadTarget({ membershipId: selectedMembershipId, instalmentId: selectedInstalmentId }),
         amount: amountPaidNow,
         payment_method: paymentMethod,
         transaction_ref: transactionRef.trim() || null,
@@ -209,6 +234,7 @@ export function RecordPaymentModal({ isOpen, onClose, member = null, membership 
   const handleCloseAll = () => {
     setIsSuccessStep(false)
     setCreatedPayment(null)
+    setTargetError(null)
     onClose()
   }
 
@@ -296,7 +322,8 @@ export function RecordPaymentModal({ isOpen, onClose, member = null, membership 
                     {member.full_name} ({member.member_code})
                   </div>
                 ) : (
-                  <Select value={selectedMemberId} onChange={(e) => setSelectedMemberId(e.target.value)} required>
+                  <Select value={selectedMemberId} onChange={(e) => { setSelectedMemberId(e.target.value); setSelectedMembershipId('') }} required>
+                    <option value="" disabled>Choose a member</option>
                     {safeMembersList.map((m) => (
                       <option key={m.id} value={m.id}>
                         {m.full_name} — {m.member_code} ({m.phone})
@@ -308,7 +335,16 @@ export function RecordPaymentModal({ isOpen, onClose, member = null, membership 
 
               <div className="space-y-1">
                 <label className="text-xs font-medium text-foreground">Target Subscription Contract *</label>
-                <Select value={selectedMembershipId} onChange={(e) => setSelectedMembershipId(e.target.value)} required>
+                <Select
+                  value={selectedMembershipId}
+                  onChange={(e) => {
+                    if (choiceClearsError(targetError, 'membership')) setTargetError(null)
+                    setSelectedMembershipId(e.target.value)
+                  }}
+                  disabled={membershipLocked}
+                  required
+                >
+                  <option value="" disabled>{safeContractsList.length ? 'Choose a membership' : 'No memberships'}</option>
                   {safeContractsList.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.membership_plans?.name || 'Contract'} ({formatDate(c.start_date)} → {formatDate(c.end_date)}){c.status !== 'active' ? ` · ${c.status}` : ''}
@@ -317,6 +353,13 @@ export function RecordPaymentModal({ isOpen, onClose, member = null, membership 
                 </Select>
               </div>
             </div>
+
+            {targetError && (
+              <div role="alert" className="p-3 rounded-xl border border-rose-500/40 bg-rose-500/10 text-rose-300 text-xs flex items-center gap-2.5">
+                <AlertCircle className="w-5 h-5 text-rose-400 shrink-0" />
+                <span>{COLLECT_TARGET_ERRORS[targetError] || 'This payment target could not be found.'} Nothing is recorded until you do.</span>
+              </div>
+            )}
 
             {summaryError && (
               <div className="p-3 rounded-xl border border-rose-500/40 bg-rose-500/10 text-rose-300 text-xs flex items-center gap-2.5">
@@ -390,17 +433,30 @@ export function RecordPaymentModal({ isOpen, onClose, member = null, membership 
                   </div>
                 )}
 
-                {openInstalments.length > 1 && (
+                {instalmentLocked && selectedInstalment && (
+                  <div className="p-2.5 rounded-lg border border-primary/30 bg-primary/5 text-xs">
+                    <span className="text-muted-foreground">Applying to </span>
+                    <strong className="text-foreground">
+                      Instalment {selectedInstalment.ordinal}{selectedInstalment.due_date ? `, due ${formatDate(selectedInstalment.due_date)}` : ', no due date'}
+                    </strong>
+                    <span className="text-muted-foreground">: up to {formatCurrency(selectedInstalment.remaining)} can go on it.</span>
+                  </div>
+                )}
+
+                {!instalmentLocked && (openInstalments.length > 1 || (choiceClearsError(targetError, 'instalment') && openInstalments.length > 0)) && (
                   <div className="space-y-1">
                     <label className="text-xs font-medium text-foreground">Apply to</label>
                     <Select
-                      value={selectedInstalmentId}
+                      value={choiceClearsError(targetError, 'instalment') ? '__choose' : selectedInstalmentId}
                       onChange={(e) => {
+                        if (e.target.value === '__choose') return
+                        if (choiceClearsError(targetError, 'instalment')) setTargetError(null)
                         setSelectedInstalmentId(e.target.value)
                         const inst = openInstalments.find((i) => i.id === e.target.value)
                         setAmountPaidNow(String(Number(inst ? inst.remaining : openInstalments[0].remaining)))
                       }}
                     >
+                      {choiceClearsError(targetError, 'instalment') && <option value="__choose" disabled>Choose an instalment</option>}
                       <option value="">Oldest instalment first (spills over to the next)</option>
                       {openInstalments.map((i) => (
                         <option key={i.id} value={i.id}>
@@ -498,7 +554,7 @@ export function RecordPaymentModal({ isOpen, onClose, member = null, membership 
                   <span>Fully Paid (Close)</span>
                 </Button>
               ) : (
-                <Button size="sm" type="submit" isLoading={loading} disabled={loading || isOverpaid || !summary} className="gap-1.5">
+                <Button size="sm" type="submit" isLoading={loading} disabled={loading || isOverpaid || !summary || !!targetError} className="gap-1.5">
                   <DollarSign className="w-4 h-4" />
                   <span>{loading ? 'Recording Payment...' : 'Record Payment'}</span>
                 </Button>

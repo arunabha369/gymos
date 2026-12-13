@@ -1552,6 +1552,25 @@ BEGIN
 END;
 $$;
 
+-- Calls, chats opened, promises and notes for one member's timeline (desk roles only; never "delivered")
+CREATE OR REPLACE FUNCTION public.member_contact_history(p_member_id UUID, p_limit INT DEFAULT 100)
+RETURNS JSONB LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = '' AS $$
+DECLARE
+  v_role TEXT := public.m1_require_role(ARRAY['owner', 'admin', 'staff']);
+BEGIN
+  RETURN coalesce((
+    SELECT jsonb_agg(jsonb_build_object(
+             'id', c.id, 'at', c.created_at, 'outcome', c.outcome, 'channel', c.channel, 'purpose', c.purpose,
+             'language', c.language, 'notes', c.notes, 'actor_name', pr.full_name,
+             'promise_date', t.promise_date, 'snooze_until', t.snooze_until)
+           ORDER BY c.created_at DESC)
+    FROM (SELECT * FROM public.contact_events ce WHERE ce.member_id = p_member_id
+          ORDER BY ce.created_at DESC LIMIT least(greatest(coalesce(p_limit, 100), 1), 500)) c
+    LEFT JOIN public.profiles pr ON pr.id = c.actor_id
+    LEFT JOIN public.follow_up_tasks t ON t.id = c.task_id), '[]'::jsonb);
+END;
+$$;
+
 -- Check-in eligibility without money details for trainers
 CREATE OR REPLACE FUNCTION public.member_entitlement(p_member_id UUID, p_on DATE DEFAULT NULL)
 RETURNS JSONB LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = '' AS $$
@@ -2414,7 +2433,7 @@ BEGIN
       'assign_or_renew', 'collect_payment', 'apply_unallocated_receipt', 'set_instalment_due_date',
       'confirm_legacy_contract', 'resolve_reconciliation_exception', 'list_dues', 'dues_summary', 'list_renewals',
       'owner_summary', 'collection_series', 'list_receipts', 'list_reconciliation_exceptions', 'member_contracts',
-      'member_entitlement', 'operations_summary', 'reminder_preview', 'log_contact', 'set_communication_preference',
+      'member_contact_history', 'member_entitlement', 'operations_summary', 'reminder_preview', 'log_contact', 'set_communication_preference',
       'set_trainer_assignment', 'm1_reconciliation_report', 'm1_apply_backfill', 'url_encode'])
   LOOP
     EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, anon', r.sig);

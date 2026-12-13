@@ -113,3 +113,7 @@ export const memberEntitlement = (memberId, on = null) =>
   call('member_entitlement', { p_member_id: memberId, p_on: on })
 
 export const operationsSummary = () => call('operations_summary', {})
+
+// Calls, chats opened, promises and notes for one member (owner, admin, desk)
+export const memberContactHistory = (memberId, limit = 100) =>
+  call('member_contact_history', { p_member_id: memberId, p_limit: limit })
