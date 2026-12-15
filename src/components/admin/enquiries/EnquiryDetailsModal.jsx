@@ -146,11 +146,11 @@ export function EnquiryDetailsModal({ isOpen, onClose, enquiry, onStatusChange, 
     <Dialog
       isOpen={isOpen}
       onClose={onClose}
-      title="Public Website Lead Profile"
+      title="Enquiry details"
       description={`Received on ${formatDate(enquiry.created_at)}`}
       maxWidth="max-w-xl"
     >
-      <div className="space-y-4 pt-1 max-h-[80vh] overflow-y-auto pr-1">
+      <div className="space-y-4 pt-1">
         {/* PROSPECT CONTACT HEADER CARD */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl border border-primary/30 bg-gradient-to-r from-card via-card to-primary/10 shadow-sm">
           <div className="flex items-center gap-3">
@@ -176,16 +176,16 @@ export function EnquiryDetailsModal({ isOpen, onClose, enquiry, onStatusChange, 
         <div className="flex items-center gap-2 p-2 rounded-xl bg-muted/20 border border-border/40">
           <a
             href={`tel:${enquiry.phone}`}
-            className="flex-1 text-xs font-bold gap-1.5 h-8 flex items-center justify-center rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white transition-all shadow-xs"
+            className="flex-1 text-xs font-bold gap-1.5 min-h-11 flex-col sm:flex-row flex items-center justify-center rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white transition-all shadow-xs"
           >
-            <PhoneCall className="w-3.5 h-3.5" /> Call Phone
+            <PhoneCall className="w-3.5 h-3.5" /> Call
           </a>
 
           <a
             href={`https://wa.me/${enquiry.phone.replace(/[^0-9]/g, '')}`}
             target="_blank"
             rel="noreferrer"
-            className="flex-1 text-xs font-bold gap-1.5 h-8 flex items-center justify-center rounded-lg bg-emerald-600/90 hover:bg-emerald-600 text-white transition-all shadow-xs"
+            className="flex-1 text-xs font-bold gap-1.5 min-h-11 flex-col sm:flex-row flex items-center justify-center rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white transition-all shadow-xs"
           >
             <MessageCircle className="w-3.5 h-3.5" /> WhatsApp
           </a>
@@ -193,7 +193,7 @@ export function EnquiryDetailsModal({ isOpen, onClose, enquiry, onStatusChange, 
           {enquiry.email && (
             <a
               href={`mailto:${enquiry.email}`}
-              className="flex-1 text-xs font-bold gap-1.5 h-8 flex items-center justify-center rounded-lg bg-sky-500 hover:bg-sky-600 text-white transition-all shadow-xs"
+              className="flex-1 text-xs font-bold gap-1.5 min-h-11 flex-col sm:flex-row flex items-center justify-center rounded-lg bg-sky-700 hover:bg-sky-800 text-white transition-all shadow-xs"
             >
               <Mail className="w-3.5 h-3.5" /> Email
             </a>
@@ -207,7 +207,7 @@ export function EnquiryDetailsModal({ isOpen, onClose, enquiry, onStatusChange, 
             <Mail className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
             <div className="flex flex-col min-w-0">
               <span className="text-[10px] text-muted-foreground font-semibold uppercase">Email Address</span>
-              <span className="font-semibold text-foreground truncate">{enquiry.email || 'Not provided'}</span>
+              <span className="font-semibold text-foreground [overflow-wrap:anywhere]">{enquiry.email || 'Not provided'}</span>
             </div>
           </div>
 
@@ -322,7 +322,7 @@ export function EnquiryDetailsModal({ isOpen, onClose, enquiry, onStatusChange, 
             <Button
               size="sm"
               onClick={handleRedirectToMember}
-              className="text-xs font-extrabold gap-1.5 h-9 bg-emerald-500 hover:bg-emerald-600 text-white shadow-md"
+              className="text-xs font-extrabold gap-1.5 h-9 bg-emerald-700 hover:bg-emerald-800 text-white shadow-md"
             >
               <UserCheck className="w-4 h-4" />
               <span>View Member Profile</span>
@@ -335,7 +335,7 @@ export function EnquiryDetailsModal({ isOpen, onClose, enquiry, onStatusChange, 
                   onClose()
                   onConvertToMember(enquiry)
                 }}
-                className="text-xs font-extrabold gap-1.5 h-9 bg-emerald-500 hover:bg-emerald-600 text-white shadow-xs"
+                className="text-xs font-extrabold gap-1.5 h-9 bg-emerald-700 hover:bg-emerald-800 text-white shadow-xs"
               >
                 <UserPlus className="w-4 h-4" />
                 <span>Convert Lead to Member</span>

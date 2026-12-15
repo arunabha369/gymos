@@ -262,7 +262,7 @@ export function QrScannerModal({
             </div>
           </div>
         ) : (
-          <div className="relative rounded-2xl border border-border bg-black/90 overflow-hidden min-h-[280px] flex items-center justify-center">
+          <div className="relative rounded-2xl border border-border dark-surface bg-black/90 overflow-hidden min-h-[280px] flex items-center justify-center">
             
             {/* HTML5 QR CAMERA VIEWPORT */}
             <div id="qr-camera-viewport" className="w-full max-w-xs mx-auto overflow-hidden rounded-xl" />

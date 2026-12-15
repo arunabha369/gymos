@@ -5,6 +5,7 @@ import { ArrowUpRight, MessageCircle, Check, Loader2, Send } from 'lucide-react'
 import { Link, useLocation } from 'react-router-dom'
 import { submitPublicEnquiry } from '@/services/publicSiteService'
 import { formatCurrency } from '@/lib/utils'
+import { Select } from '@/components/ui/select'
 
 export function asList(value) {
   const values = Array.isArray(value) ? value : typeof value === 'string' ? value.split(',') : []
@@ -99,16 +100,34 @@ export function PlanCards({ site, selected, preview = false }) {
 
 export function PlanComparison({ plans }) {
   const rows = [...new Set(plans.flatMap((plan) => asList(plan.features)))]
+  const useMatrix = plans.length <= 6
   return (
     <div className="mt-20">
       <h2 className="text-center text-2xl sm:text-3xl font-extrabold mb-8">Compare memberships</h2>
-      <div
-        role="region"
-        tabIndex={0}
-        aria-label="Plan comparison"
-        className="rounded-20px overflow-x-auto border border-white/10"
-      >
-        <table className="studio-table w-full text-center">
+      <ul className={`divide-y divide-white/10 rounded-20px border border-white/10 [overflow-wrap:anywhere] ${useMatrix ? 'lg:hidden' : ''}`}>
+        {plans.map(plan => {
+          const features = asList(plan.features)
+          return (
+            <li key={plan.id} className="p-4 sm:p-5">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 font-bold">
+                <span>{plan.name}</span>
+                <span className="text-[#B8FF2C] tabular-nums">{formatCurrency(plan.price)}</span>
+              </div>
+              <p className="mt-1 text-sm text-white/75">{duration(plan.duration_days)}</p>
+              {features.length > 0 && (
+                <details className="mt-2 text-sm">
+                  <summary className="cursor-pointer py-2 font-semibold">What's included</summary>
+                  <ul className="list-disc pl-5 space-y-1 text-white/80">
+                    {features.map(feature => <li key={feature}>{feature}</li>)}
+                  </ul>
+                </details>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+      {useMatrix && <div className="hidden lg:block rounded-20px border border-white/10">
+        <table aria-label="Plan comparison" className="studio-table w-full table-fixed text-center">
           <thead>
             <tr>
               <th scope="col">Plan</th>
@@ -148,7 +167,7 @@ export function PlanComparison({ plans }) {
             ))}
           </tbody>
         </table>
-      </div>
+      </div>}
     </div>
   )
 }
@@ -248,14 +267,14 @@ export function EnquiryForm({ plans, selected, topic }) {
         {plans.length > 0 && (
           <label className="club-wide">
             Membership plan
-            <select value={plan} onChange={(event) => setPlan(event.target.value)}>
+            <Select wrapValue className="club-plan-choice" value={plan} onChange={(event) => setPlan(event.target.value)}>
               <option value="">Not sure yet</option>
               {plans.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name} · {formatCurrency(p.price)} · {duration(p.duration_days)}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         )}
         <label className="club-wide">

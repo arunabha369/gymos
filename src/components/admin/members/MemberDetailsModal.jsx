@@ -69,7 +69,7 @@ export function MemberDetailsModal({ isOpen, onClose, member, onEdit, onArchive,
         title="Member Profile Details"
         description={`Member ID: ${member.member_code || 'GYM-1000'}`}
       >
-        <div className="space-y-4 pt-1 max-h-[80vh] overflow-y-auto pr-1">
+        <div className="space-y-4 pt-1">
           {/* Header Profile Summary with Photo */}
           <div className="flex items-center justify-between p-4 rounded-xl border border-border bg-card/60">
             <div className="flex items-center gap-3">

@@ -325,7 +325,7 @@ export function RecordPaymentModal({
                     {member.full_name} ({member.member_code})
                   </div>
                 ) : (
-                  <Select value={selectedMemberId} onChange={(e) => { setSelectedMemberId(e.target.value); setSelectedMembershipId('') }} required>
+                  <Select wrapValue aria-label="Member" value={selectedMemberId} onChange={(e) => { setSelectedMemberId(e.target.value); setSelectedMembershipId('') }} required>
                     <option value="" disabled>Choose a member</option>
                     {safeMembersList.map((m) => (
                       <option key={m.id} value={m.id}>
@@ -345,6 +345,7 @@ export function RecordPaymentModal({
                   </div>
                 ) : (
                 <Select
+                  wrapValue aria-label="Membership"
                   value={selectedMembershipId}
                   onChange={(e) => {
                     if (choiceClearsError(targetError, 'membership')) setTargetError(null)
@@ -461,6 +462,7 @@ export function RecordPaymentModal({
                   <div className="space-y-1">
                     <label className="text-xs font-medium text-foreground">Apply to</label>
                     <Select
+                      wrapValue aria-label="Instalment"
                       value={choiceClearsError(targetError, 'instalment') ? '__choose' : selectedInstalmentId}
                       onChange={(e) => {
                         if (e.target.value === '__choose') return
@@ -471,7 +473,7 @@ export function RecordPaymentModal({
                       }}
                     >
                       {choiceClearsError(targetError, 'instalment') && <option value="__choose" disabled>Choose an instalment</option>}
-                      <option value="">Oldest instalment first (spills over to the next)</option>
+                      <option value="">Oldest first, then the next instalment</option>
                       {openInstalments.map((i) => (
                         <option key={i.id} value={i.id}>
                           Instalment {i.ordinal}{i.due_date ? `, due ${formatDate(i.due_date)}` : ', no due date'}: {formatCurrency(i.remaining)} left
@@ -507,7 +509,7 @@ export function RecordPaymentModal({
                     <label className="text-xs font-bold text-foreground">Payment Method *</label>
                     <Select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} required>
                       <option value="cash">Cash</option>
-                      <option value="upi">UPI (GPay / PhonePe / Paytm)</option>
+                      <option value="upi">UPI</option>
                       <option value="card">Credit / Debit Card</option>
                       <option value="bank_transfer">Bank Transfer / NEFT</option>
                       <option value="other">Other Method</option>

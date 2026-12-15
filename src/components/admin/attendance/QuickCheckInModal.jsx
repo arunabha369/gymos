@@ -237,7 +237,7 @@ export function QuickCheckInModal({
           <div className="relative">
             <Search className="absolute left-3 top-3 w-4 h-4 text-muted-foreground pointer-events-none" />
             <Input
-              placeholder="Type member name, phone or GYM code (e.g. GYM-1742)..."
+              aria-label="Search by member name, phone or code" placeholder="Name, phone or code"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="pl-9 h-11 text-sm font-medium"

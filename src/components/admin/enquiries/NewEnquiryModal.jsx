@@ -128,7 +128,7 @@ export function NewEnquiryModal({ isOpen, onClose, onSuccess }) {
               <Input
                 type="email"
                 name="email"
-                placeholder="e.g. rohan@example.com"
+                placeholder="name@example.in"
                 value={formData.email}
                 onChange={handleChange}
                 className="text-xs h-9"
@@ -160,7 +160,7 @@ export function NewEnquiryModal({ isOpen, onClose, onSuccess }) {
                 onChange={handleChange}
                 className="text-xs h-9"
               >
-                <option value="">-- General Membership Inquiry --</option>
+                <option value="">General enquiry</option>
                 {plans.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.name} (₹{p.price})

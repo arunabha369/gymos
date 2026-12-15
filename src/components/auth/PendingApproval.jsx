@@ -15,8 +15,8 @@ export function PendingApproval() {
   }
 
   return (
-    <div className="flex min-h-screen w-full items-center justify-center bg-background p-4 text-foreground">
-      <div className="w-full max-w-md space-y-6 rounded-2xl border border-border bg-card p-8 text-center shadow-2xl">
+    <div className="studio-login flex min-h-svh w-full items-center justify-center bg-background p-4 text-foreground">
+      <div className="w-full min-w-0 max-w-md space-y-6 rounded-2xl border border-border bg-card p-8 text-center shadow-2xl">
         <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-lg shadow-primary/20">
           <Dumbbell className="h-6 w-6" />
         </div>

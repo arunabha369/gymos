@@ -173,12 +173,12 @@ export function Enquiries() {
             </div>
             <div className="flex flex-col min-w-0">
               <span className="font-bold text-foreground text-xs">{row.name}</span>
-              <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
+              <div className="flex flex-wrap gap-x-2 gap-y-1 items-center text-[11px] text-muted-foreground">
                 <a href={`tel:${row.phone}`} className="hover:text-emerald-400 font-mono font-medium flex items-center gap-0.5">
                   <Phone className="w-3 h-3 text-emerald-400" /> {row.phone}
                 </a>
                 {row.email && (
-                  <a href={`mailto:${row.email}`} className="hover:text-sky-400 truncate">
+                  <a href={`mailto:${row.email}`} className="hover:text-sky-400 [overflow-wrap:anywhere]">
                     • {row.email}
                   </a>
                 )}
@@ -294,7 +294,7 @@ export function Enquiries() {
       />
 
       {/* KPI METRICS CARDS */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 desk-stats">
         <StatCard
           title="Total Leads"
           value={allCount}
@@ -322,15 +322,15 @@ export function Enquiries() {
       </div>
 
       {/* TAB PIPELINE & SEARCH CONTROLS */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-card p-3 rounded-xl border border-border shadow-xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-card p-3 rounded-xl border border-border shadow-xs">
         <Tabs
           tabs={pipelineTabs}
           activeTab={activeTab}
           onChange={setActiveTab}
         />
 
-        <div className="relative flex-1 sm:w-64">
-          <Search className="absolute left-3 top-2.5 w-4 h-4 text-muted-foreground pointer-events-none" />
+        <div className="relative flex-[1_1_14rem] min-w-0">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
           <Input
             aria-label="Search leads by name, phone or email" placeholder="Search leads"
             value={search}

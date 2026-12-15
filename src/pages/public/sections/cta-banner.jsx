@@ -6,10 +6,10 @@ export function CtaBanner({ site }) {
   return (
     <section className="py-16 md:py-24 px-4 md:px-8 max-w-7xl mx-auto w-full">
       <AnimatedContent duration={0.65} distance={30}>
-        <div className="bg-[#B8FF2C] text-[#131f00] p-10 sm:p-16 rounded-20px relative overflow-hidden shadow-[0_0_50px_rgba(184,255,44,0.3)]">
+        <div className="bg-[#B8FF2C] text-[#131f00] px-5 py-9 sm:p-12 lg:p-16 rounded-20px relative overflow-hidden shadow-[0_0_50px_rgba(184,255,44,0.3)]">
           {/* Ambient Dark Gradient Pattern */}
           <div className="absolute inset-0 bg-gradient-to-r from-black/25 via-transparent to-black/10 pointer-events-none" />
-          <div className="absolute right-[-10%] top-[-20%] w-[350px] h-[350px] bg-black/10 blur-[80px] rounded-full pointer-events-none" />
+          <div className="absolute right-0 top-0 w-[350px] h-[350px] bg-black/10 blur-[80px] rounded-full pointer-events-none" />
 
           <div className="max-w-3xl mx-auto text-center relative z-10 space-y-6">
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-black/20 text-[#131f00] font-body text-xs font-extrabold uppercase tracking-widest mx-auto">

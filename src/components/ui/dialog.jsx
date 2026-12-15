@@ -57,25 +57,25 @@ export function Dialog({ isOpen, onClose, title, description, children, classNam
         aria-modal="true"
         aria-label={typeof title === 'string' ? title : undefined}
         className={cn(
-          'relative z-50 w-full max-h-[93dvh] overflow-y-auto overscroll-contain rounded-t-2xl sm:rounded-2xl border border-border bg-card p-4 sm:p-6 shadow-2xl animate-in zoom-in-95 duration-200 text-card-foreground',
+          'gym-dialog relative z-50 flex flex-col min-w-0 w-full max-h-[94dvh] rounded-t-2xl sm:rounded-2xl border border-border bg-card shadow-2xl animate-in fade-in duration-150 text-card-foreground',
           maxWidth,
           className
         )}
       >
-        <div className="flex items-start justify-between gap-4 pb-4 border-b border-border/40">
-          <div>
-            {title && <h2 className="text-lg font-semibold text-foreground">{title}</h2>}
-            {description && <p className="text-xs text-muted-foreground mt-1">{description}</p>}
+        <div className="gym-dialog-heading flex items-start justify-between gap-3 border-b border-border">
+          <div className="min-w-0">
+            {title && <h2 className="text-lg leading-snug font-semibold text-foreground">{title}</h2>}
+            {description && <p className="text-[13px] leading-5 text-muted-foreground mt-1">{description}</p>}
           </div>
           <button
             type="button" aria-label="Close" onClick={onClose}
-            className="rounded-lg p-2 text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
+            className="grid place-items-center rounded-xl size-11 shrink-0 -mt-2 -mr-2 text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
           >
-            <X className="w-4 h-4" />
+            <X className="size-5" />
           </button>
         </div>
 
-        <div className="mt-4">{children}</div>
+        <div className="gym-dialog-body min-h-0 overflow-y-auto overscroll-contain">{children}</div>
       </div>
     </div>
   )

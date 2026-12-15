@@ -182,7 +182,7 @@ export function TrainerQrScannerModal({ isOpen, onClose, trainers = [], onSucces
         }
       `}</style>
 
-      <div className="space-y-4 pt-1 max-h-[75vh] overflow-y-auto pr-1">
+      <div className="space-y-4 pt-1">
         
         {/* SCANNER MODE TABS */}
         <div className="flex items-center gap-1 bg-muted/40 p-1 rounded-xl border border-border/40">

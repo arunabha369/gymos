@@ -134,7 +134,7 @@ export function Profile() {
               <Input
                 value={avatarUrl}
                 onChange={(e) => setAvatarUrl(e.target.value)}
-                placeholder="https://images.unsplash.com/photo-..."
+                placeholder="https://…"
               />
             </div>
 

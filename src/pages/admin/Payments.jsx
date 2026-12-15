@@ -311,7 +311,7 @@ export function Payments() {
       accessorKey: 'payment_method',
       render: (row) => (
         <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground bg-muted/60 px-2 py-0.5 rounded border border-border/50">
-          {row.payment_method}
+          {row.payment_method?.replaceAll('_', ' ')}
         </span>
       )
     },
@@ -520,8 +520,8 @@ export function Payments() {
 
         {activeTab === 'receipts' && (
           <div className="space-y-3">
-            <div className="receipt-filters flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl border border-border bg-card shadow-sm">
-              <div className="relative w-full xl:w-56">
+            <div className="receipt-filters grid gap-3 p-3 rounded-xl border border-border bg-card shadow-sm">
+              <div className="relative w-full min-w-0">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input
                   aria-label="Search receipts by member, code or reference" placeholder="Search receipts"

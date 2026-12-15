@@ -38,11 +38,11 @@ export const setTrainerAssignment = (trainerId, memberId, active = true) =>
   call('set_trainer_assignment', { p_trainer_id: trainerId, p_member_id: memberId, p_active: active })
 
 export const CONTACT_OUTCOMES = [
-  { value: 'contacted_manually', label: 'Spoke to them (call or in person)' },
+  { value: 'contacted_manually', label: 'Spoke to member' },
   { value: 'promised', label: 'Promised to pay on a date' },
   { value: 'callback', label: 'Call back later' },
   { value: 'snoozed', label: 'Snooze for now' },
   { value: 'wrong_number', label: 'Wrong number' },
-  { value: 'opt_out', label: 'Asked not to be messaged' },
+  { value: 'opt_out', label: 'Opted out of messages' },
   { value: 'note', label: 'Just a note' }
 ]
