@@ -6,9 +6,9 @@ const ThemeContext = createContext({
   toggleTheme: () => null
 })
 
-export function ThemeProvider({ children }) {
+export function ThemeProvider({ children, storageKey = 'gymos_theme' }) {
   const [theme, setTheme] = useState(() => {
-    const saved = localStorage.getItem('gymos_theme')
+    const saved = localStorage.getItem(storageKey)
     return saved || 'dark' // Default Dark Mode as requested
   })
 
@@ -21,8 +21,8 @@ export function ThemeProvider({ children }) {
       root.classList.remove('dark')
       root.classList.add('light')
     }
-    localStorage.setItem('gymos_theme', theme)
-  }, [theme])
+    localStorage.setItem(storageKey, theme)
+  }, [theme, storageKey])
 
   const toggleTheme = () => {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))

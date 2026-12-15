@@ -3,6 +3,7 @@ import { Dialog } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Select } from '@/components/ui/select'
 import { Input } from '@/components/ui/input'
+import { useAuth } from '@/hooks/useAuth'
 import { useToast } from '@/hooks/useToast'
 import { reminderPreview, logContact, setCommunicationPreference, CONTACT_OUTCOMES } from '@/services/followUpService'
 import { newRequestKey, financeErrorMessage, financeErrorCode } from '@/lib/finance'
@@ -22,6 +23,7 @@ const LANGUAGES = [
  * chat with the text filled in, and staff press send themselves on their own phone.
  */
 export function ReminderPreviewDialog({ isOpen, onClose, kind, subjectId, title, onLogged }) {
+  const { isDemo } = useAuth()
   const { toast } = useToast()
   const [language, setLanguage] = useState(null)
   const [preview, setPreview] = useState(null)
@@ -162,7 +164,7 @@ export function ReminderPreviewDialog({ isOpen, onClose, kind, subjectId, title,
       isOpen={isOpen}
       onClose={onClose}
       title={title || (kind === 'dues' ? 'Dues reminder' : 'Renewal reminder')}
-      description="Review the draft, then send it yourself in WhatsApp."
+      description={isDemo ? "Try a sample message in three languages. Sending is disabled in this demo." : "Review the draft, then send it yourself in WhatsApp."}
       maxWidth="max-w-xl"
     >
       {loading && !preview && <p role="status" className="text-xs text-muted-foreground">Preparing the message…</p>}
@@ -222,7 +224,7 @@ export function ReminderPreviewDialog({ isOpen, onClose, kind, subjectId, title,
             )}
           </div>
 
-          {blocks.length > 0 && (
+          {!isDemo && blocks.length > 0 && (
             <div className="space-y-1">
               {blocks.map((b) => (
                 <p key={b.code} className="text-[13px] leading-5 text-amber-800 dark:text-amber-300 flex items-start gap-2">
@@ -235,7 +237,7 @@ export function ReminderPreviewDialog({ isOpen, onClose, kind, subjectId, title,
             </div>
           )}
 
-          {needsConsent && (
+          {!isDemo && needsConsent && (
             <div className="space-y-2 p-3 rounded-lg border border-border bg-card">
               <label htmlFor="consent-source" className="block text-sm font-semibold">
                 How did the member agree to WhatsApp reminders?
@@ -256,7 +258,7 @@ export function ReminderPreviewDialog({ isOpen, onClose, kind, subjectId, title,
             </div>
           )}
 
-          <Button className="w-full gap-2" disabled={!preview.can_open || saving || loading} onClick={handleOpenChat}>
+          <Button className="w-full gap-2" disabled={isDemo || !preview.can_open || saving || loading} onClick={handleOpenChat}>
             <MessageCircle className="w-4 h-4" /> Open WhatsApp
           </Button>
 
@@ -285,7 +287,7 @@ export function ReminderPreviewDialog({ isOpen, onClose, kind, subjectId, title,
               </Select>
             )}
             <Input aria-label="Note (optional)" placeholder="Note (optional)" value={notes} onChange={(e) => setNotes(e.target.value)} className="text-xs" />
-            <Button size="sm" variant="outline" className="w-full" disabled={saving || loading} onClick={handleSaveOutcome}>Save follow-up</Button>
+            <Button size="sm" variant="outline" className="w-full" disabled={isDemo || saving || loading} onClick={handleSaveOutcome}>Save follow-up</Button>
           </div>
         </div>
       )}

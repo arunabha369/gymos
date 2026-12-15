@@ -1,0 +1,21 @@
+.demo-bar {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  padding: env(safe-area-inset-top) .8rem 0;
+  background: #c3fa60;
+  color: #162401;
+  font-size: .75rem;
+  font-weight: 650;
+}
+.demo-bar span, .demo-bar button { display: inline-flex; align-items: center; gap: .45rem; }
+.demo-bar button { min-height: 44px; padding-inline: .55rem; }
+.demo-bar button:focus-visible { outline: 2px solid #162401; outline-offset: -3px; }
+.demo-bar input { width: 100%; padding: .5rem; color: #111; background: white; margin-bottom: .5rem; }
+@media (min-width: 1024px) {
+  .demo-bar { padding-inline: 1.35rem; }
+  .demo-bar button { min-height: 36px; }
+}
+@media print { .demo-bar { display: none; } }

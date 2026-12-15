@@ -22,7 +22,7 @@ const ROLE_HELP = {
 }
 
 export function Team() {
-  const { profile: me, refreshProfile } = useAuth()
+  const { profile: me, refreshProfile, isDemo } = useAuth()
   const { toast } = useToast()
   const [team, setTeam] = useState([])
   const [loading, setLoading] = useState(true)
@@ -176,7 +176,7 @@ export function Team() {
         </CardContent>
       </Card>
 
-      <Dialog isOpen={addOpen} onClose={() => setAddOpen(false)} title="Add team member" description="Creates their login. Share the password with them so they can sign in and change it.">
+      <Dialog isOpen={addOpen} onClose={() => setAddOpen(false)} title="Add team member" description={isDemo ? "Account creation is disabled in this demo." : "Creates their login. Share the password with them so they can sign in and change it."}>
         <form onSubmit={handleAdd} className="space-y-3 pt-4">
           <div className="space-y-1.5">
             <label className="text-xs font-medium">Full name</label>
@@ -188,7 +188,7 @@ export function Team() {
           </div>
           <div className="space-y-1.5">
             <label className="text-xs font-medium">Temporary password</label>
-            <Input type="text" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required minLength={8} className="text-xs" />
+            <Input type="text" disabled={isDemo} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required minLength={8} className="text-xs" />
           </div>
           <div className="space-y-1.5">
             <label className="text-xs font-medium">Role</label>

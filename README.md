@@ -4,6 +4,14 @@ GymOS connects a gym’s public website to its staff dashboard. At **Fitness Stu
 
 **[Visit Fitness Studio](https://gymos-swart-ten.vercel.app/)** · [Compare memberships](https://gymos-swart-ten.vercel.app/membership) · [Staff sign-in](https://gymos-swart-ten.vercel.app/login)
 
+## Owner demo
+
+[Open the interactive demo](https://gymos-swart-ten.vercel.app/demo) on a phone or laptop. Tap **Share** to pass the link to a gym owner. Anyone with the link can explore 250 fictional members, payments, reminders and attendance without a staff account.
+
+The demo runs from a separate static build under `/demo`. All reads use fictional records in the browser. Changes, contact actions and check-ins are disabled. The sample calendar moves with the current day in Kolkata. The public site and private staff dashboard keep their original routes.
+
+`npm run build` builds both apps. To rebuild just the demo, run `npm run build:demo`. The optional `npm run demo:seed` regenerates the compressed fixtures from the synthetic SQL seed using in-memory PostgreSQL. Keep these files entirely fictional. They ship publicly with the demo.
+
 ## What each role can do
 
 | Role | Daily work |
