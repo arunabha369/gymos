@@ -5,7 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && npm run build:demo",
+    "build:demo": "node demo/build.mjs",
+    "demo:seed": "node demo/generate.mjs",
     "preview": "vite preview",
     "test": "npm run test:unit && npm run test:db",
     "test:unit": "node --test tests/unit/*.test.js",
@@ -35,6 +37,7 @@
     "zod": "^4.4.3"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.3.14",
     "@types/react": "^18.3.18",
     "@types/react-dom": "^18.3.5",
     "@vitejs/plugin-react": "^4.3.4",

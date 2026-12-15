@@ -3,11 +3,13 @@ import { Link, useLocation } from 'react-router-dom'
 import { NAVIGATION_ITEMS } from '@/lib/constants'
 import { Button } from '@/components/ui/button'
 import { NotificationDrawer } from '@/components/layout/NotificationDrawer'
+import { useAuth } from '@/hooks/useAuth'
 import { useTheme } from '@/context/ThemeContext'
 import { Search, Plus, Menu, Sun, Moon } from 'lucide-react'
 
 export function Topbar({ onMenuClick, onQuickActionClick, onSearchClick }) {
   const location = useLocation()
+  const { isDemo } = useAuth()
   const { theme, toggleTheme } = useTheme()
 
   // Find active navigation item title
@@ -32,7 +34,7 @@ export function Topbar({ onMenuClick, onQuickActionClick, onSearchClick }) {
         </button>
 
         <div className="flex items-center gap-2">
-          <Link className="text-xs text-muted-foreground hidden xl:inline-block hover:text-primary" to="/">Fitness Studio /</Link>
+          <Link className="text-xs text-muted-foreground hidden xl:inline-block hover:text-primary" to={isDemo ? '/dashboard' : '/'}>{isDemo ? 'Pulse Fitness Studio' : 'Fitness Studio'} /</Link>
           <h1 className="text-sm sm:text-base font-semibold tracking-tight text-foreground">{currentTitle}</h1>
         </div>
       </div>

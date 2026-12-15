@@ -11,7 +11,7 @@ import { USER_ROLES } from '@/lib/constants'
 import { User, Mail, Lock, Save, KeyRound } from 'lucide-react'
 
 export function Profile() {
-  const { profile, user } = useAuth()
+  const { profile, user, isDemo } = useAuth()
   const { toast } = useToast()
 
   const [savingProfile, setSavingProfile] = useState(false)
@@ -167,7 +167,7 @@ export function Profile() {
               <div className="space-y-1.5">
                 <label className="text-xs font-medium text-foreground">New Password</label>
                 <Input
-                  type="password"
+                  type="password" disabled={isDemo}
                   placeholder="••••••••"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
@@ -177,7 +177,7 @@ export function Profile() {
               <div className="space-y-1.5">
                 <label className="text-xs font-medium text-foreground">Confirm New Password</label>
                 <Input
-                  type="password"
+                  type="password" disabled={isDemo}
                   placeholder="••••••••"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}

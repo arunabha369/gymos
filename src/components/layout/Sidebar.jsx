@@ -10,7 +10,7 @@ import { canAccess, canSeeMoney } from '@/lib/access'
 import { Dumbbell, LogOut, ShieldCheck } from 'lucide-react'
 
 export function Sidebar({ onItemClick }) {
-  const { profile, logout } = useAuth()
+  const { profile, logout, isDemo } = useAuth()
   const navigate = useNavigate()
   const [gymSettings, setGymSettings] = useState(null)
   const [logoVersion, setLogoVersion] = useState(Date.now())
@@ -149,13 +149,13 @@ export function Sidebar({ onItemClick }) {
             </div>
           </div>
 
-          <button
+          {!isDemo && <button
             onClick={handleLogout}
             title="Sign Out"
             className="p-1.5 rounded-md text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-colors shrink-0"
           >
             <LogOut className="w-4 h-4" />
-          </button>
+          </button>}
         </div>
       </div>
     </div>

@@ -96,7 +96,7 @@ export function MemberDetails() {
   const navigate = useNavigate()
   const { toast } = useToast()
 
-  const { profile } = useAuth()
+  const { profile, isDemo } = useAuth()
   const [loading, setLoading] = useState(true)
   const [member, setMember] = useState(null)
   const [error, setError] = useState(null)
@@ -580,7 +580,7 @@ export function MemberDetails() {
             <Button
               size="sm"
               variant="outline"
-              disabled={!member.phone}
+              disabled={isDemo || !member.phone}
               onClick={handleOpenWhatsApp}
               className="gap-1.5 text-xs h-9 text-emerald-400 border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 disabled:opacity-50"
             >
@@ -591,7 +591,7 @@ export function MemberDetails() {
             <Button
               size="sm"
               variant="outline"
-              disabled={!member.email}
+              disabled={isDemo || !member.email}
               onClick={handleOpenEmail}
               className="gap-1.5 text-xs h-9 text-sky-400 border-sky-500/30 bg-sky-500/10 hover:bg-sky-500/20 disabled:opacity-50"
             >

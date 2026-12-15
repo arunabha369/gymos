@@ -13,7 +13,7 @@ import { QuickCheckInModal } from '@/components/admin/attendance/QuickCheckInMod
 import { RecordPaymentModal } from '@/components/admin/payments/RecordPaymentModal'
 import { AssignMembershipModal } from '@/components/admin/memberships/AssignMembershipModal'
 
-export function AppShell({ children }) {
+export function AppShell({ children, banner }) {
   const { profile } = useAuth()
   const { pathname } = useLocation()
   const links = [
@@ -57,6 +57,7 @@ export function AppShell({ children }) {
 
       {/* Main Content Area */}
       <div className="flex flex-1 flex-col h-full overflow-hidden min-w-0">
+        {banner}
         <Topbar
           onMenuClick={() => setMobileMenuOpen(true)}
           onQuickActionClick={() => setQuickActionOpen(true)}

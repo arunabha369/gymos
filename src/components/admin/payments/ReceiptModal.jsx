@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react'
+import { useAuth } from '@/hooks/useAuth'
 import { Dialog } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -8,6 +9,7 @@ import { fetchGymSettings, getCurrentStaffName } from '@/services/settingsServic
 import { getGymAssetPublicUrl, getMemberPhotoSignedUrl } from '@/services/storageService'
 
 export function ReceiptModal({ isOpen, onClose, payment = null }) {
+  const { isDemo } = useAuth()
   const receiptRef = useRef(null)
   const [downloadFailed, setDownloadFailed] = useState(false)
   const [downloading, setDownloading] = useState(false)
@@ -348,7 +350,7 @@ export function ReceiptModal({ isOpen, onClose, payment = null }) {
             </div>
 
             <div className="sm:text-right">
-              <span className="text-[10px] font-bold uppercase tracking-widest text-teal-400 block">Payment Receipt</span>
+              <span className="text-[10px] font-bold uppercase tracking-widest text-teal-400 block">{isDemo ? 'Sample receipt · Demo only' : 'Payment Receipt'}</span>
               <span className="text-xs font-mono font-extrabold text-white block mt-0.5">{receiptNumber}</span>
               <span className="text-[10px] text-slate-400 block">{formatDate(paidDate)}</span>
             </div>
@@ -432,7 +434,7 @@ export function ReceiptModal({ isOpen, onClose, payment = null }) {
 
           {/* Receipt Footer */}
           <div className="border-t border-slate-800 pt-3 text-center text-[10px] text-slate-500 space-y-0.5">
-            <p className="font-semibold text-slate-400">Thank you for choosing {gymName}!</p>
+            <p className="font-semibold text-slate-400">{isDemo ? 'Sample data only. No payment was taken.' : `Thank you for choosing ${gymName}!`}</p>
             <p>This is an official computer-generated receipt.</p>
           </div>
         </div>
