@@ -288,9 +288,9 @@ export function Members() {
 
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-card p-3 rounded-xl border border-border">
         <div className="relative flex-1">
-          <Search className="absolute left-3 top-2.5 w-4 h-4 text-muted-foreground pointer-events-none" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
           <Input
-            aria-label="Find by name, phone, code or email" placeholder="Find a member"
+            aria-label="Find by name, phone, code or email" placeholder="Find member"
             value={search}
             onChange={(e) => {
               setSearch(e.target.value)
@@ -302,7 +302,7 @@ export function Members() {
             type="button"
             onClick={() => setIsQrScanModalOpen(true)}
             title="Scan Member Digital Pass QR Code"
-            className="absolute right-2 top-1.5 p-1.5 rounded-lg text-primary hover:bg-primary/10 transition-colors"
+            className="absolute right-0 top-1/2 -translate-y-1/2 grid place-items-center size-10 rounded-lg text-primary hover:bg-primary/10 transition-colors"
           >
             <QrCode className="w-4 h-4" />
           </button>
@@ -315,7 +315,7 @@ export function Members() {
               setStatusFilter(e.target.value)
               setPage(1)
             }}
-            className="w-36"
+            className="w-full sm:w-36" aria-label="Member status"
           >
             <option value="all">All Statuses</option>
             <option value="active">Active</option>
@@ -335,13 +335,13 @@ export function Members() {
           emptyDescription="Click Add Member to register a gym member into Supabase."
         />
 
-        <div className="flex items-center justify-between p-4 border-t border-border/40 text-xs text-muted-foreground">
+        <div className="flex flex-col gap-3 sm:flex-row items-center justify-between p-4 border-t border-border/40 text-xs text-muted-foreground">
           <span>
             Showing <strong className="text-foreground">{members.length}</strong> of{' '}
             <strong className="text-foreground">{totalCount}</strong> members
           </span>
 
-          <div className="flex items-center gap-2">
+          <div className="flex w-full sm:w-auto justify-between items-center gap-2 whitespace-nowrap">
             <Button
               variant="outline"
               size="sm"

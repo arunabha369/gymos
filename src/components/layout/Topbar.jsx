@@ -32,7 +32,7 @@ export function Topbar({ onMenuClick, onQuickActionClick, onSearchClick }) {
         </button>
 
         <div className="flex items-center gap-2">
-          <Link className="text-xs text-muted-foreground hidden lg:inline-block hover:text-primary" to="/">Fitness Studio /</Link>
+          <Link className="text-xs text-muted-foreground hidden xl:inline-block hover:text-primary" to="/">Fitness Studio /</Link>
           <h1 className="text-sm sm:text-base font-semibold tracking-tight text-foreground">{currentTitle}</h1>
         </div>
       </div>
@@ -44,7 +44,8 @@ export function Topbar({ onMenuClick, onQuickActionClick, onSearchClick }) {
           <Search className="absolute left-3 w-4 h-4 text-muted-foreground pointer-events-none" />
           <input
             type="text"
-            placeholder="Find a member or plan"
+            aria-label="Find a member or plan"
+            placeholder="Search the gym"
             readOnly
             onClick={onSearchClick}
             className="h-9 w-64 rounded-lg border border-input bg-background/50 pl-9 pr-8 text-xs text-foreground placeholder:text-muted-foreground cursor-pointer focus:outline-none focus:ring-1 focus:ring-ring hover:bg-accent/40 transition-colors"
@@ -75,7 +76,7 @@ export function Topbar({ onMenuClick, onQuickActionClick, onSearchClick }) {
         {/* Primary "+ Quick Action" Button */}
         <Button size="sm" aria-label="Quick actions" onClick={onQuickActionClick} className="gap-1.5 shadow-sm">
           <Plus className="w-4 h-4" />
-          <span className="hidden lg:inline-block">Quick Action</span>
+          <span className="hidden xl:inline-block">Quick Action</span>
         </Button>
       </div>
     </header>

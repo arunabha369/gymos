@@ -171,7 +171,7 @@ export function AppointmentFormModal({ isOpen, onClose, preselectedTrainer = nul
               <div className="relative">
                 <Search className="absolute left-3 top-2.5 w-4 h-4 text-muted-foreground pointer-events-none" />
                 <Input
-                  placeholder="Search member by name, phone or member code..."
+                  aria-label="Search by member name, phone or code" placeholder="Find a member"
                   value={searchTerm}
                   onFocus={() => setIsDropdownOpen(true)}
                   onChange={(e) => {
@@ -262,13 +262,14 @@ export function AppointmentFormModal({ isOpen, onClose, preselectedTrainer = nul
         {/* SELECT TRAINER */}
         <div className="space-y-1">
           <label className="text-xs font-medium text-foreground">Select Trainer *</label>
-          <Select name="trainer_id" value={formData.trainer_id} onChange={handleChange} required>
+          <Select wrapValue aria-label="Trainer" name="trainer_id" value={formData.trainer_id} onChange={handleChange} required>
             {trainers.map((t) => (
               <option key={t.id} value={t.id}>
-                {t.name} — {t.specialization || 'Trainer'}
+                {t.name}
               </option>
             ))}
           </Select>
+          <p className="text-xs text-muted-foreground">{trainers.find(t => t.id === formData.trainer_id)?.specialization}</p>
         </div>
 
         {/* DATE & TIME WINDOW */}
@@ -311,9 +312,9 @@ export function AppointmentFormModal({ isOpen, onClose, preselectedTrainer = nul
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="space-y-1">
             <label className="text-xs font-medium text-foreground">Session Type</label>
-            <Select name="type" value={formData.type} onChange={handleChange}>
+            <Select wrapValue aria-label="Appointment type" name="type" value={formData.type} onChange={handleChange}>
               <option value="personal_training">Personal Training Session</option>
-              <option value="consultation">Fitness & Fitness Consultation</option>
+              <option value="consultation">Fitness Consultation</option>
               <option value="diet_review">Nutrition & Diet Review</option>
               <option value="group_session">Group Workout Class</option>
             </Select>

@@ -307,7 +307,7 @@ export function ReceiptModal({ isOpen, onClose, payment = null }) {
             {isPaidInFull ? 'PAID IN FULL' : 'PARTIALLY PAID'}
           </Badge>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button size="sm" variant="outline" onClick={handlePrint} className="gap-1.5 text-xs h-8">
               <Printer className="w-3.5 h-3.5" />
               <span>Print</span>
@@ -323,7 +323,7 @@ export function ReceiptModal({ isOpen, onClose, payment = null }) {
         <div
           ref={receiptRef}
           id="receipt-printable-container"
-          className="p-3 sm:p-6 [overflow-wrap:anywhere] rounded-2xl border border-border bg-slate-900 text-slate-100 space-y-5 shadow-xl text-xs"
+          className="p-3 sm:p-6 [overflow-wrap:anywhere] rounded-2xl border border-border dark-surface bg-slate-900 text-slate-100 space-y-5 shadow-xl text-xs"
         >
           {/* Gym Header */}
           <div className="flex flex-col sm:flex-row gap-3 items-start justify-between border-b border-slate-800 pb-4">

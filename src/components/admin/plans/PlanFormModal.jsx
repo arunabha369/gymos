@@ -110,7 +110,7 @@ export function PlanFormModal({ isOpen, onClose, plan = null, onSuccess }) {
             <label className="text-xs font-medium text-foreground">Plan Name *</label>
             <Input
               name="name"
-              placeholder="e.g. Premium Monthly Pass"
+              placeholder="e.g. Monthly pass"
               value={formData.name}
               onChange={handleChange}
               className={errors.name ? 'border-destructive focus-visible:ring-destructive' : ''}
@@ -178,7 +178,7 @@ export function PlanFormModal({ isOpen, onClose, plan = null, onSuccess }) {
           <label className="text-xs font-medium text-foreground">Features & Perks (Comma separated)</label>
           <Input
             name="features"
-            placeholder="Full Gym Access, Free Trainer Consultation, Steam Bath"
+            placeholder="Gym, cardio, sauna"
             value={formData.features}
             onChange={handleChange}
           />
@@ -189,7 +189,7 @@ export function PlanFormModal({ isOpen, onClose, plan = null, onSuccess }) {
           <label className="text-xs font-medium text-foreground">Plan Description</label>
           <Input
             name="description"
-            placeholder="Includes full access to strength and cardio facilities."
+            placeholder="e.g. Gym and cardio access"
             value={formData.description}
             onChange={handleChange}
           />
@@ -199,8 +199,8 @@ export function PlanFormModal({ isOpen, onClose, plan = null, onSuccess }) {
           <div className="space-y-1">
             <label className="text-xs font-medium text-foreground">Internal Status</label>
             <Select name="status" value={formData.status} onChange={handleChange}>
-              <option value="active">Active (Available for Enrollment)</option>
-              <option value="inactive">Inactive (Hidden from New Enrollment)</option>
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
               <option value="archived">Archived</option>
             </Select>
           </div>

@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { useAuth } from '@/hooks/useAuth'
 import { useToast } from '@/hooks/useToast'
-import { Dumbbell, Eye, EyeOff, Lock, Mail, ShieldCheck, ArrowRight, AlertCircle } from 'lucide-react'
+import { Dumbbell, Eye, EyeOff, Lock, Mail, ShieldCheck, ArrowRight, Loader2, AlertCircle } from 'lucide-react'
 
 export function Login() {
   const navigate = useNavigate()
@@ -54,7 +54,7 @@ export function Login() {
 
       if (error) {
         console.error('[Login] Supabase Auth error:', error.message)
-        setErrorMessage('Invalid email or password. Please verify your credentials.')
+        setErrorMessage('Check your email and password and try again.')
       } else {
         toast.success('Welcome back', 'You’re signed in.')
         navigate('/dashboard', { replace: true })
@@ -68,7 +68,7 @@ export function Login() {
   }
 
   return (
-    <div className="studio-login flex min-h-screen w-full bg-background text-foreground">
+    <div className="studio-login flex min-h-svh w-full bg-background text-foreground">
       {/* Left Column: Branding Showcase (Hidden on Mobile) */}
       <div className="studio-login-photo hidden lg:flex lg:w-1/2 flex-col justify-between p-12 bg-gradient-to-br from-card/80 via-background to-card border-r border-border relative overflow-hidden">
         {/* Background ambient glow */}
@@ -112,7 +112,7 @@ export function Login() {
 
       {/* Right Column: Login Form Container */}
       <div className="flex-1 flex flex-col items-center justify-center p-4 sm:p-8 md:p-12">
-        <div className="w-full max-w-md space-y-6">
+        <div className="w-full min-w-0 max-w-md space-y-5">
           {/* Mobile Logo Branding */}
           <div className="flex lg:hidden flex-col items-center text-center gap-2 mb-4">
             <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-lg shadow-primary/20">
@@ -151,10 +151,10 @@ export function Login() {
                     </div>
                   )}
                   <div className="space-y-1.5">
-                    <label className="text-xs font-medium text-foreground">Email Address</label>
+                    <label htmlFor="reset-email" className="text-sm font-medium text-foreground">Email address</label>
                     <div className="relative">
-                      <Mail className="absolute left-3 top-3 w-4 h-4 text-muted-foreground pointer-events-none" />
-                      <Input type="email" placeholder="admin@example.com" value={email} onChange={(e) => setEmail(e.target.value)} className="pl-9 h-10 text-xs" required autoFocus />
+                      <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
+                      <Input id="reset-email" autoComplete="email" type="email" placeholder="you@gym.in" value={email} onChange={(e) => setEmail(e.target.value)} className="pl-9 h-11 text-base" required autoFocus />
                     </div>
                   </div>
                 </CardContent>
@@ -176,27 +176,19 @@ export function Login() {
 
             <form onSubmit={handleSubmit}>
               <CardContent className="space-y-4">
-                {/* Error Banner */}
-                {errorMessage && (
-                  <div className="flex items-center gap-2.5 p-3 rounded-lg border border-rose-500/30 bg-rose-500/10 text-rose-300 text-xs animate-in fade-in-50">
-                    <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
-                    <span>{errorMessage}</span>
-                  </div>
-                )}
-
                 {/* Email Field */}
                 <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-foreground flex items-center justify-between">
-                    <span>Email Address</span>
-                  </label>
+                  <label htmlFor="login-email" className="block text-sm font-medium">Email address</label>
                   <div className="relative">
-                    <Mail className="absolute left-3 top-3 w-4 h-4 text-muted-foreground pointer-events-none" />
+                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
                     <Input
+                      id="login-email"
+                      autoComplete="username"
                       type="email"
-                      placeholder="admin@example.com"
+                      placeholder="you@gym.in"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      className="pl-9 h-10 text-xs"
+                      className="pl-9 h-11 text-base"
                       required
                       autoFocus
                     />
@@ -205,30 +197,33 @@ export function Login() {
 
                 {/* Password Field */}
                 <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-foreground flex items-center justify-between">
-                    <span>Password</span>
+                  <div className="flex flex-wrap items-center justify-between gap-1">
+                    <label htmlFor="login-password" className="text-sm font-medium">Password</label>
                     <button
                       type="button"
                       onClick={() => { setMode('forgot'); setErrorMessage(''); setResetSent(false) }}
-                      className="text-[11px] font-medium text-primary hover:underline"
+                      disabled={submitting} className="text-xs font-medium text-primary hover:underline"
                     >
                       Forgot password?
                     </button>
-                  </label>
+                  </div>
                   <div className="relative">
-                    <Lock className="absolute left-3 top-3 w-4 h-4 text-muted-foreground pointer-events-none" />
+                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
                     <Input
+                      id="login-password"
+                      autoComplete="current-password"
                       type={showPassword ? 'text' : 'password'}
-                      placeholder="••••••••••••"
+                      placeholder="Password"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      className="pl-9 pr-10 h-10 text-xs"
+                      className="pl-9 pr-10 h-11 text-base"
                       required
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-3 text-muted-foreground hover:text-foreground transition-colors"
+                      className="absolute inset-y-0 right-0 grid place-items-center w-11 text-muted-foreground hover:text-foreground transition-colors"
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
                       title={showPassword ? 'Hide password' : 'Show password'}
                     >
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -237,22 +232,26 @@ export function Login() {
                 </div>
               </CardContent>
 
-              <CardFooter className="flex flex-col space-y-4 pt-2">
+              <CardFooter className="mt-0 flex flex-col gap-3 border-0 pt-0">
                 <Button
                   type="submit"
                   size="lg"
-                  isLoading={submitting}
-                  className="w-full text-xs font-semibold gap-2 shadow-md"
+                  disabled={submitting}
+                  aria-busy={submitting}
+                  aria-label={submitting ? 'Signing in' : 'Sign In'}
+                  className="w-full h-12 text-sm font-semibold gap-2 shadow-md"
                 >
                   <span>Sign In</span>
-                  <ArrowRight className="w-4 h-4" />
+                  {submitting ? <Loader2 aria-hidden className="size-4 animate-spin" /> : <ArrowRight aria-hidden className="size-4" />}
                 </Button>
-
-                <div className="text-center">
-                  <span className="text-[11px] text-muted-foreground font-medium flex items-center justify-center gap-1">
-                    <Lock className="w-3 h-3 text-muted-foreground" />
-                    Secure private admin access
-                  </span>
+                <div aria-live="polite" className="grid min-h-10 place-items-center text-center text-[13px] leading-5">
+                  {errorMessage ? (
+                    <span role="alert" className="text-rose-300">{errorMessage}</span>
+                  ) : (
+                    <span className="text-muted-foreground inline-flex items-center gap-1.5">
+                      <Lock className="size-3.5" /> Private staff access
+                    </span>
+                  )}
                 </div>
               </CardFooter>
             </form>

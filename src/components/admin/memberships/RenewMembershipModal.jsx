@@ -183,7 +183,7 @@ export function RenewMembershipModal({ isOpen, onClose, member = null, currentMe
     <Dialog
       isOpen={isOpen}
       onClose={onClose}
-      title="Renew Membership Subscription"
+      title="Renew membership"
       description={`Extending membership contract for ${member?.full_name || 'Member'}`}
     >
       {!loading && plans.length === 0 ? (
@@ -225,7 +225,7 @@ export function RenewMembershipModal({ isOpen, onClose, member = null, currentMe
                 {currentMembership?.status?.toUpperCase() || 'ACTIVE'}
               </span>
             </div>
-            <div className="grid grid-cols-3 gap-2 text-[11px]">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
               <div>
                 <span className="text-amber-400/70 block uppercase font-medium">Plan</span>
                 <span className="font-extrabold text-foreground">{currentPlanName}</span>
@@ -260,7 +260,7 @@ export function RenewMembershipModal({ isOpen, onClose, member = null, currentMe
           {/* Renewal Plan Selection */}
           <div className="space-y-1">
             <label className="text-xs font-medium text-foreground">Select Renewal Plan *</label>
-            <Select value={selectedPlanId} onChange={handlePlanChange} required>
+            <Select wrapValue aria-label="Renewal plan" value={selectedPlanId} onChange={handlePlanChange} required>
               {plans.map((p) => {
                 const duration = getEffectiveDurationDays(p)
                 return (
@@ -337,7 +337,7 @@ export function RenewMembershipModal({ isOpen, onClose, member = null, currentMe
               <label className="text-xs font-medium text-foreground">Transaction Reference (Optional)</label>
               <Input
                 type="text"
-                placeholder="UPI Ref / Txn ID / Receipt #"
+                placeholder="Payment reference"
                 value={transactionRef}
                 onChange={(e) => setTransactionRef(e.target.value)}
               />
@@ -355,19 +355,19 @@ export function RenewMembershipModal({ isOpen, onClose, member = null, currentMe
             const newStatusText = isEarlyRenewal ? 'SCHEDULED' : 'ACTIVE'
 
             return (
-              <div className="p-3.5 rounded-xl border border-sky-500/30 bg-slate-950/80 text-sky-200 text-xs space-y-2.5">
-                <div className="flex items-center justify-between font-bold border-b border-slate-800 pb-2 text-sky-300">
+              <div className="p-3.5 rounded-xl border border-sky-500/30 dark-surface bg-slate-950 text-sky-200 text-xs space-y-2.5">
+                <div className="flex flex-wrap gap-2 items-center justify-between font-bold border-b border-border pb-2 text-sky-300">
                   <span className="flex items-center gap-1.5">
                     <ShieldCheck className="w-4 h-4 text-sky-400" />
                     <span>Renewal Contract Summary</span>
                   </span>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className={`text-[10px] uppercase font-mono px-2 py-0.5 rounded font-extrabold border ${
                       newStatusText === 'SCHEDULED' 
                         ? 'bg-sky-500/20 text-sky-300 border-sky-500/40' 
                         : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
                     }`}>
-                      STATUS: {newStatusText}
+                      {newStatusText}
                     </span>
                     <span className={`text-[10px] uppercase font-mono px-2 py-0.5 rounded font-extrabold border ${
                       paymentStatusText === 'PAID IN FULL'

@@ -237,8 +237,8 @@ export function AssignMembershipModal({ isOpen, onClose, member = null, onSucces
     <Dialog
       isOpen={isOpen}
       onClose={onClose}
-      title="Assign Membership Contract"
-      description="Create a new membership agreement & record initial financial transaction"
+      title="Assign membership"
+      description="Choose a plan and record the first payment."
       maxWidth="max-w-4xl"
     >
       {!loading && plans.length === 0 ? (
@@ -271,21 +271,21 @@ export function AssignMembershipModal({ isOpen, onClose, member = null, onSucces
           </div>
         </div>
       ) : (
-        <form onSubmit={handleSubmit} className="space-y-5 pt-1 max-h-[82vh] overflow-y-auto pr-1">
+        <form onSubmit={handleSubmit} className="space-y-5 pt-1">
         {/* ── 1. READ-ONLY MEMBER HEADER ────────────────────────────────────── */}
-        <div className="p-3.5 rounded-xl border border-border/70 bg-card/80 flex items-center justify-between shadow-xs">
-          <div className="flex items-center gap-3">
+        <div className="p-3.5 rounded-xl border border-border/70 bg-card/80 flex flex-wrap items-center justify-between gap-3 shadow-xs">
+          <div className="flex min-w-0 items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/20 text-primary font-extrabold text-sm shrink-0 border border-primary/30">
               {member?.full_name?.charAt(0) || 'M'}
             </div>
             <div className="flex flex-col min-w-0">
-              <div className="flex items-center gap-2">
-                <span className="font-bold text-sm text-foreground truncate">{member?.full_name}</span>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-bold text-sm text-foreground">{member?.full_name}</span>
                 <Badge variant="outline" className="text-[10px] uppercase font-mono">
                   {member?.member_code || 'GYM-MEMBER'}
                 </Badge>
               </div>
-              <span className="text-xs text-muted-foreground">
+              <span className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
                 {member?.phone} {member?.email ? `• ${member.email}` : ''}
               </span>
             </div>
@@ -326,15 +326,8 @@ export function AssignMembershipModal({ isOpen, onClose, member = null, onSucces
 
               <div className="space-y-1">
                 <label className="text-xs font-medium text-foreground">Select Membership Plan *</label>
-                <Select value={selectedPlanId} onChange={handlePlanChange} required>
-                  {plans.map((p) => {
-                    const duration = getEffectiveDurationDays(p)
-                    return (
-                      <option key={p.id} value={p.id}>
-                        {p.name} — {formatCurrency(p.price)} ({duration} Days)
-                      </option>
-                    )
-                  })}
+                <Select wrapValue aria-label="Membership plan" value={selectedPlanId} onChange={handlePlanChange} required>
+                  {plans.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
                 </Select>
               </div>
 
@@ -498,7 +491,7 @@ export function AssignMembershipModal({ isOpen, onClose, member = null, onSucces
                     <label className="text-xs font-medium text-foreground">Payment Method *</label>
                     <Select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} required>
                       <option value="cash">Cash</option>
-                      <option value="upi">UPI (GPay/PhonePe/Paytm)</option>
+                      <option value="upi">UPI</option>
                       <option value="card">Credit / Debit Card</option>
                       <option value="bank_transfer">Bank Transfer / NEFT</option>
                       <option value="other">Other Method</option>
@@ -519,7 +512,7 @@ export function AssignMembershipModal({ isOpen, onClose, member = null, onSucces
                 <div className="space-y-1">
                   <label className="text-xs font-medium text-foreground">Transaction Reference / UTR No. (Optional)</label>
                   <Input
-                    placeholder="e.g. UPI-98723412 or Cheque No."
+                    placeholder="UPI or cheque number"
                     value={transactionRef}
                     onChange={(e) => setTransactionRef(e.target.value)}
                   />
@@ -565,7 +558,7 @@ export function AssignMembershipModal({ isOpen, onClose, member = null, onSucces
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
             <div>
               <span className="text-[10px] text-muted-foreground block font-semibold uppercase">Plan & Duration</span>
-              <span className="font-bold text-foreground block truncate">
+              <span className="font-bold text-foreground block">
                 {selectedPlan?.name || '—'} ({calculatedDurationDays} Days)
               </span>
             </div>

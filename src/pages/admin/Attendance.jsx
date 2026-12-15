@@ -307,9 +307,9 @@ export function Attendance() {
 
       {/* FILTERS & SEARCH BAR */}
       <div className="space-y-3 bg-card p-3.5 rounded-xl border border-border">
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-2.5 w-4 h-4 text-muted-foreground pointer-events-none" />
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="relative min-w-0 flex-[1_1_14rem]">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
             <Input
               aria-label="Search visits by member name, phone or code" placeholder="Search visits"
               value={search}
@@ -319,6 +319,7 @@ export function Attendance() {
           </div>
 
           <Tabs
+            className="flex-[2_1_29rem]"
             tabs={filterTabs}
             activeTab={dateRange}
             onChange={setDateRange}

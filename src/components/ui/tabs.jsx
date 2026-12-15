@@ -12,10 +12,10 @@ export function Tabs({ tabs, activeTab, onChange, className }) {
             aria-pressed={isActive}
             onClick={() => onChange(tab.id)}
             className={cn(
-              'inline-flex items-center justify-center gap-1 flex-auto min-h-10 sm:min-h-8 px-2 sm:px-3 py-1.5 text-xs font-medium rounded-lg transition-all',
+              'inline-flex items-center justify-center gap-1 flex-auto min-h-11 lg:min-h-9 px-2 sm:px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors',
               isActive
                 ? 'bg-card text-foreground shadow-sm border border-border/50'
-                : 'text-muted-foreground hover:text-foreground hover:bg-accent/50'
+                : 'border-transparent text-muted-foreground hover:text-foreground hover:bg-accent/50'
             )}
           >
             {tab.icon && <tab.icon className="w-3.5 h-3.5" />}

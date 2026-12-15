@@ -12,7 +12,7 @@ export const Button = React.forwardRef(({
   type = 'button',
   ...props
 }, ref) => {
-  const baseStyles = 'gym-button inline-flex items-center justify-center font-medium rounded-lg transition-colors focus-vintage focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:ring-offset-background disabled:opacity-50 disabled:pointer-events-none active:scale-[0.98]'
+  const baseStyles = 'gym-button relative inline-flex items-center justify-center font-medium rounded-lg transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-50 disabled:pointer-events-none'
 
   const variants = {
     default: 'bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm shadow-primary/20',
@@ -36,16 +36,11 @@ export const Button = React.forwardRef(({
       type={type}
       className={cn(baseStyles, variants[variant], sizes[size], className)}
       disabled={disabled || isLoading}
+      aria-busy={isLoading || undefined}
       {...props}
     >
-      {isLoading ? (
-        <>
-          <Loader2 className="w-4 h-4 mr-2 animate-spin shrink-0" />
-          <span>{children}</span>
-        </>
-      ) : (
-        children
-      )}
+      {children}
+      {isLoading && <Loader2 aria-hidden className="button-spinner absolute size-4 animate-spin" />}
     </button>
   )
 })

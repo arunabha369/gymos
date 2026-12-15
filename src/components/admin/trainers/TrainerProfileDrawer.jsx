@@ -155,11 +155,11 @@ export function TrainerProfileDrawer({
     <Dialog
       isOpen={isOpen}
       onClose={onClose}
-      title="Trainer Operational Profile"
-      description="Staff credentials, attendance history, weekly schedule, active roster, and training metrics."
+      title="Trainer profile"
+      description="Attendance, schedule and training history."
       maxWidth="max-w-3xl"
     >
-      <div className="space-y-4 pt-1 max-h-[82vh] overflow-y-auto pr-1">
+      <div className="space-y-4 pt-1">
         
         {/* 1. HERO COVER HEADER CARD */}
         <div className="p-4 rounded-2xl border border-primary/30 bg-gradient-to-r from-card via-card to-primary/10 shadow-sm flex flex-col sm:flex-row items-center sm:items-start gap-4 text-center sm:text-left">
@@ -208,29 +208,29 @@ export function TrainerProfileDrawer({
         </div>
 
         {/* 2. OPERATIONAL WORKLOAD KPI METRICS */}
-        <div className="grid grid-cols-2 sm:grid-cols-6 gap-2">
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2">
           <div className="p-3 rounded-xl border border-border/60 bg-card text-center space-y-0.5 shadow-xs">
-            <span className="text-[10px] uppercase text-muted-foreground font-extrabold block truncate">Today</span>
+            <span className="text-[10px] uppercase text-muted-foreground font-extrabold block">Today</span>
             <p className="text-lg font-extrabold text-primary">{trainer.todaySessions || 0}</p>
           </div>
           <div className="p-3 rounded-xl border border-border/60 bg-card text-center space-y-0.5 shadow-xs">
-            <span className="text-[10px] uppercase text-muted-foreground font-extrabold block truncate">Upcoming</span>
+            <span className="text-[10px] uppercase text-muted-foreground font-extrabold block">Upcoming</span>
             <p className="text-lg font-extrabold text-sky-400">{trainer.upcomingSessions || 0}</p>
           </div>
           <div className="p-3 rounded-xl border border-border/60 bg-card text-center space-y-0.5 shadow-xs">
-            <span className="text-[10px] uppercase text-muted-foreground font-extrabold block truncate">Completed</span>
+            <span className="text-[10px] uppercase text-muted-foreground font-extrabold block">Completed</span>
             <p className="text-lg font-extrabold text-emerald-400">{trainer.completedSessions || 0}</p>
           </div>
           <div className="p-3 rounded-xl border border-border/60 bg-card text-center space-y-0.5 shadow-xs">
-            <span className="text-[10px] uppercase text-muted-foreground font-extrabold block truncate">This Month</span>
+            <span className="text-[10px] uppercase text-muted-foreground font-extrabold block">This Month</span>
             <p className="text-lg font-extrabold text-amber-400">{trainer.monthSessions || 0}</p>
           </div>
           <div className="p-3 rounded-xl border border-border/60 bg-card text-center space-y-0.5 shadow-xs">
-            <span className="text-[10px] uppercase text-muted-foreground font-extrabold block truncate">Total Hours</span>
+            <span className="text-[10px] uppercase text-muted-foreground font-extrabold block">Total Hours</span>
             <p className="text-lg font-extrabold text-indigo-400">{trainer.totalTrainingHours || 0}h</p>
           </div>
           <div className="p-3 rounded-xl border border-border/60 bg-card text-center space-y-0.5 shadow-xs">
-            <span className="text-[10px] uppercase text-muted-foreground font-extrabold block truncate">Cancelled</span>
+            <span className="text-[10px] uppercase text-muted-foreground font-extrabold block">Cancelled</span>
             <p className="text-lg font-extrabold text-rose-400">{trainer.cancelledSessions || 0}</p>
           </div>
         </div>
@@ -247,7 +247,7 @@ export function TrainerProfileDrawer({
 
         {/* 3. PHASE 5: ATTENDANCE HISTORY & METRICS SECTION */}
         <div className="p-4 rounded-2xl border border-border/70 bg-card space-y-4 shadow-xs">
-          <h4 className="text-xs font-bold text-foreground uppercase tracking-wider border-b border-border/40 pb-2 flex items-center justify-between">
+          <h4 className="text-xs font-bold text-foreground uppercase tracking-wider border-b border-border/40 pb-2 flex flex-wrap items-center gap-2 justify-between">
             <span className="flex items-center gap-2">
               <UserCheck className="w-4 h-4 text-emerald-400" />
               Trainer Attendance History & Shift Metrics
@@ -258,10 +258,10 @@ export function TrainerProfileDrawer({
           </h4>
 
           {/* ATTENDANCE SUMMARY STATS GRID (7 REQUIRED METRICS) */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-xs">
             <div className="p-2.5 rounded-xl border border-border/40 bg-muted/20 space-y-1">
               <span className="text-[10px] text-muted-foreground uppercase font-semibold block">Today's Attendance</span>
-              <span className="font-bold text-emerald-400 text-xs block truncate">
+              <span className="font-bold text-emerald-400 text-xs block">
                 {attendanceStats.todayAttendance}
               </span>
             </div>
@@ -303,7 +303,7 @@ export function TrainerProfileDrawer({
 
             <div className="p-2.5 rounded-xl border border-border/40 bg-muted/20 space-y-1 col-span-2">
               <span className="text-[10px] text-muted-foreground uppercase font-semibold block">Last Check-In</span>
-              <span className="font-bold text-amber-400 text-xs block truncate">
+              <span className="font-bold text-amber-400 text-xs block">
                 {attendanceStats.lastCheckIn}
               </span>
             </div>
@@ -313,7 +313,7 @@ export function TrainerProfileDrawer({
           <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl border border-border/40 bg-muted/10">
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground font-semibold">
               <Filter className="w-3.5 h-3.5 text-primary" />
-              <span>Filter History Date Range:</span>
+              <span>Attendance dates</span>
             </div>
 
             <div className="flex items-center gap-2 flex-wrap">
@@ -321,16 +321,16 @@ export function TrainerProfileDrawer({
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
-                placeholder="Start Date"
-                className="w-32 text-xs h-7 font-mono"
+                aria-label="Attendance start date"
+                className="w-full sm:w-44 text-xs"
               />
-              <span className="text-xs text-muted-foreground">to</span>
+              <span className="text-xs text-muted-foreground hidden sm:block">to</span>
               <Input
                 type="date"
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
-                placeholder="End Date"
-                className="w-32 text-xs h-7 font-mono"
+                aria-label="Attendance end date"
+                className="w-full sm:w-44 text-xs"
               />
               {(startDate || endDate) && (
                 <Button
@@ -354,7 +354,7 @@ export function TrainerProfileDrawer({
               <p className="text-xs font-semibold text-muted-foreground">No attendance recorded yet.</p>
             </div>
           ) : (
-            <div className="rounded-xl border border-border/40 overflow-hidden text-xs max-h-52 overflow-y-auto">
+            <div className="trainer-log rounded-xl border border-border/40 text-xs max-h-64 overflow-y-auto overscroll-contain">
               <table className="w-full text-left">
                 <thead className="bg-muted/40 text-muted-foreground uppercase text-[10px] font-bold border-b border-border/40">
                   <tr>
@@ -369,19 +369,19 @@ export function TrainerProfileDrawer({
                 <tbody className="divide-y divide-border/30">
                   {attendanceStats.logs.map((log) => (
                     <tr key={log.id} className="hover:bg-muted/20 transition-colors">
-                      <td className="p-2.5 font-bold text-foreground">{formatDate(log.attendance_date)}</td>
-                      <td className="p-2.5 font-mono text-emerald-400 font-bold">{formatTimeString(log.check_in_time)}</td>
-                      <td className="p-2.5 font-mono text-muted-foreground">
+                      <td data-label="Date" className="p-2.5 font-bold text-foreground">{formatDate(log.attendance_date)}</td>
+                      <td data-label="Check-in" className="p-2.5 font-mono text-emerald-400 font-bold">{formatTimeString(log.check_in_time)}</td>
+                      <td data-label="Check-out" className="p-2.5 font-mono text-muted-foreground">
                         {log.check_out_time ? formatTimeString(log.check_out_time) : <span className="text-emerald-400 font-bold">Active</span>}
                       </td>
-                      <td className="p-2.5 font-extrabold text-primary">{log.duration}</td>
-                      <td className="p-2.5">
+                      <td data-label="Duration" className="p-2.5 font-extrabold text-primary">{log.duration}</td>
+                      <td data-label="Method" className="p-2.5">
                         <Badge variant="outline" className="text-[9px] uppercase font-bold gap-1">
                           {log.attendance_method === 'QR' ? <QrCode className="w-2.5 h-2.5 text-sky-400" /> : <FileText className="w-2.5 h-2.5 text-primary" />}
                           <span>{log.attendance_method}</span>
                         </Badge>
                       </td>
-                      <td className="p-2.5">
+                      <td data-label="Status" className="p-2.5">
                         <Badge variant={log.status === 'inside' ? 'emerald' : 'sky'} className="text-[9px] uppercase font-bold">
                           {log.status}
                         </Badge>
@@ -404,16 +404,17 @@ export function TrainerProfileDrawer({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
             <div className="p-3 rounded-xl border border-border/40 bg-muted/20 space-y-1">
               <span className="text-[10px] text-muted-foreground uppercase font-semibold block">Phone Number</span>
-              <span className="font-semibold text-foreground flex items-center gap-2">
+              <span className="font-semibold text-foreground flex items-center gap-2 [overflow-wrap:anywhere]">
                 <Phone className="w-3.5 h-3.5 text-emerald-400" />
                 {trainer.phone || 'Not provided'}
               </span>
             </div>
 
             <div className="p-3 rounded-xl border border-border/40 bg-muted/20 space-y-1">
-              <span className="text-[10px] text-muted-foreground uppercase font-semibold block">Email Address</span>
-              <span className="font-semibold text-foreground flex items-center gap-2">
-                <Mail className="w-3.5 h-3.5 text-sky-400" />
+              <span className="text-[10px] text-muted-foreground uppercase font-semibold flex items-center gap-1">
+                <Mail className="size-3 text-sky-400" /> Email address
+              </span>
+              <span className="font-semibold text-foreground block [overflow-wrap:anywhere]">
                 {trainer.email || 'Not provided'}
               </span>
             </div>
@@ -473,12 +474,12 @@ export function TrainerProfileDrawer({
 
         {/* 6. WEEKLY SHIFT & BREAK SCHEDULE */}
         <div className="p-4 rounded-2xl border border-border/70 bg-card space-y-3 shadow-xs">
-          <h4 className="text-xs font-bold text-foreground uppercase tracking-wider border-b border-border/40 pb-2 flex items-center justify-between">
+          <h4 className="text-xs font-bold text-foreground uppercase tracking-wider border-b border-border/40 pb-2 flex flex-wrap items-center gap-2 justify-between">
             <span className="flex items-center gap-2">
               <Clock className="w-4 h-4 text-primary" />
               Weekly Shift & Break Schedule
             </span>
-            <span className="text-[10px] text-muted-foreground font-normal normal-case">Enforced during booking</span>
+            <span className="text-[10px] text-muted-foreground font-normal normal-case hidden sm:inline">Enforced during booking</span>
           </h4>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
@@ -523,7 +524,7 @@ export function TrainerProfileDrawer({
 
         {/* 7. MEMBERS CURRENTLY SCHEDULED */}
         <div className="p-4 rounded-2xl border border-border/70 bg-card space-y-3 shadow-xs">
-          <h4 className="text-xs font-bold text-foreground uppercase tracking-wider border-b border-border/40 pb-2 flex items-center justify-between">
+          <h4 className="text-xs font-bold text-foreground uppercase tracking-wider border-b border-border/40 pb-2 flex flex-wrap items-center gap-2 justify-between">
             <span className="flex items-center gap-2">
               <Users className="w-4 h-4 text-emerald-400" /> Members Currently Scheduled
             </span>
@@ -540,7 +541,7 @@ export function TrainerProfileDrawer({
                 <div
                   key={m.id}
                   onClick={() => onViewMember && onViewMember(m)}
-                  className="p-2.5 rounded-xl border border-border/40 bg-muted/20 hover:border-primary/40 hover:bg-primary/5 transition-all cursor-pointer flex items-center justify-between text-xs group"
+                  className="p-2.5 rounded-xl border border-border/40 bg-muted/20 hover:border-primary/40 hover:bg-primary/5 transition-all cursor-pointer flex flex-wrap items-center gap-2 justify-between text-xs group"
                 >
                   <div className="flex items-center gap-3">
                     <MemberAvatar photoPath={m.photo_path} name={m.full_name} className="w-9 h-9 rounded-xl" />
@@ -563,9 +564,9 @@ export function TrainerProfileDrawer({
 
         {/* 8. UPCOMING SESSIONS LIST */}
         <div className="p-4 rounded-2xl border border-border/70 bg-card space-y-3 shadow-xs">
-          <h4 className="text-xs font-bold text-foreground uppercase tracking-wider border-b border-border/40 pb-2 flex items-center justify-between">
+          <h4 className="text-xs font-bold text-foreground uppercase tracking-wider border-b border-border/40 pb-2 flex flex-wrap items-center gap-2 justify-between">
             <span className="flex items-center gap-2">
-              <Calendar className="w-4 h-4 text-sky-400" /> Upcoming Sessions Schedule
+              <Calendar className="w-4 h-4 text-sky-400" /> Upcoming sessions
             </span>
             <span className="text-[10px] text-muted-foreground font-extrabold">
               {scheduleData.upcomingAppointments.length} Upcoming
@@ -580,7 +581,7 @@ export function TrainerProfileDrawer({
                 <div
                   key={a.id}
                   onClick={() => onViewMember && a.members && onViewMember(a.members)}
-                  className="p-3 rounded-xl border border-border/40 bg-muted/20 hover:border-primary/40 hover:bg-primary/5 transition-all cursor-pointer flex items-center justify-between text-xs group"
+                  className="p-3 rounded-xl border border-border/40 bg-muted/20 hover:border-primary/40 hover:bg-primary/5 transition-all cursor-pointer flex flex-wrap items-center gap-2 justify-between text-xs group"
                 >
                   <div className="flex items-center gap-3">
                     <MemberAvatar photoPath={a.members?.photo_path} name={a.members?.full_name} className="w-8 h-8 rounded-lg" />

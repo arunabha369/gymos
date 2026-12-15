@@ -29,7 +29,6 @@ export function QuickActionModal({
       isOpen={isOpen}
       onClose={onClose}
       title="Quick actions"
-      description="Select an operational workflow to perform instant actions."
       maxWidth="max-w-xl"
     >
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 py-2">

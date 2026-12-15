@@ -3,7 +3,6 @@ import { Dialog } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Select } from '@/components/ui/select'
 import { Input } from '@/components/ui/input'
-import { Badge } from '@/components/ui/badge'
 import { useToast } from '@/hooks/useToast'
 import { reminderPreview, logContact, setCommunicationPreference, CONTACT_OUTCOMES } from '@/services/followUpService'
 import { newRequestKey, financeErrorMessage, financeErrorCode } from '@/lib/finance'
@@ -13,8 +12,8 @@ import { MessageCircle, AlertCircle, ShieldCheck, RefreshCw } from 'lucide-react
 
 const LANGUAGES = [
   { value: 'en', label: 'English' },
-  { value: 'bn', label: 'Bengali (draft wording)' },
-  { value: 'hi', label: 'Hindi (draft wording)' }
+  { value: 'bn', label: 'Bengali' },
+  { value: 'hi', label: 'Hindi' }
 ]
 
 /**
@@ -42,19 +41,23 @@ export function ReminderPreviewDialog({ isOpen, onClose, kind, subjectId, title,
   const openKey = useRef(newRequestKey('chat'))
   const outcomeKey = useRef(newRequestKey('contact'))
 
+  const request = useRef(0)
   const load = async (lang = language) => {
     if (!subjectId) return
+    const id = ++request.current
     setLoading(true)
     setError(null)
     try {
       const p = await reminderPreview(kind, subjectId, lang)
+      if (request.current !== id) return
       setPreview(p)
       if (!lang) setLanguage(p.language)
     } catch (err) {
+      if (request.current !== id) return
       setPreview(null)
       setError(financeErrorMessage(err))
     } finally {
-      setLoading(false)
+      if (request.current === id) setLoading(false)
     }
   }
 
@@ -63,10 +66,17 @@ export function ReminderPreviewDialog({ isOpen, onClose, kind, subjectId, title,
       openKey.current = newRequestKey('chat')
       outcomeKey.current = newRequestKey('contact')
       setLanguage(null)
+      setPreview(null)
+      setPayerVerified(false)
+      setOutcome('contacted_manually')
+      setChannel('call')
+      setPromiseDate(addDays(businessDate(), 3))
+      setSnoozeDays('1')
       setNotes('')
       setConsentSource('')
       load(null)
     }
+    return () => { request.current++ }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, kind, subjectId])
 
@@ -152,97 +162,111 @@ export function ReminderPreviewDialog({ isOpen, onClose, kind, subjectId, title,
       isOpen={isOpen}
       onClose={onClose}
       title={title || (kind === 'dues' ? 'Dues reminder' : 'Renewal reminder')}
-      description="Nothing is sent automatically. You open the chat and press send yourself."
+      description="Review the draft, then send it yourself in WhatsApp."
       maxWidth="max-w-xl"
     >
-      {loading && <p className="text-xs text-muted-foreground">Preparing the message…</p>}
+      {loading && !preview && <p role="status" className="text-xs text-muted-foreground">Preparing the message…</p>}
       {error && (
-        <div className="flex items-center gap-2 p-3 rounded-lg border border-rose-500/30 bg-rose-500/10 text-xs text-rose-300">
-          <AlertCircle className="w-4 h-4" /> {error}
+        <div className="space-y-3">
+          <p role="alert" className="flex items-center gap-2 rounded-lg bg-rose-500/10 p-3 text-sm text-rose-300">
+            <AlertCircle className="size-4 shrink-0" /> {error}
+          </p>
+          <Button variant="outline" onClick={() => load()}>Try again</Button>
         </div>
       )}
 
-      {preview && !loading && (
-        <div className="space-y-4 max-h-[70vh] overflow-y-auto pr-1">
-          <div className="grid grid-cols-2 gap-2 text-xs">
-            <div>
-              <span className="text-muted-foreground block">To</span>
-              <span className="font-semibold text-foreground">{preview.recipient?.name}</span>
-              <span className="text-muted-foreground ml-1 font-mono">{preview.recipient?.destination_masked || 'no valid number'}</span>
+      {preview && (
+        <div className="space-y-4">
+          <dl className="grid grid-cols-2 gap-4 text-[13px] leading-5">
+            <div className="min-w-0">
+              <dt className="text-muted-foreground">To</dt>
+              <dd className="font-semibold">{preview.recipient?.name}</dd>
+              <dd className="text-xs text-muted-foreground tabular-nums">{preview.recipient?.destination_masked || 'No valid number'}</dd>
             </div>
-            <div>
-              <span className="text-muted-foreground block">{kind === 'dues' ? 'Still owed' : 'Membership ends'}</span>
-              <span className="font-semibold text-foreground">
-                {kind === 'dues'
-                  ? `${formatCurrency(preview.remaining)} · due ${preview.due_date ? formatDate(preview.due_date) : 'date not set'}`
-                  : `${preview.plan_name} · ${formatDate(preview.end_date)}`}
-              </span>
+            <div className="min-w-0">
+              <dt className="text-muted-foreground">{kind === 'dues' ? 'Still owed' : 'Membership ends'}</dt>
+              <dd className="font-semibold">{kind === 'dues' ? formatCurrency(preview.remaining) : formatDate(preview.end_date)}</dd>
+              <dd className="text-xs text-muted-foreground">
+                {kind === 'dues' ? (preview.due_date ? 'Due ' + formatDate(preview.due_date) : 'No due date') : preview.plan_name}
+              </dd>
+            </div>
+          </dl>
+
+          <div className="space-y-2">
+            <label htmlFor="reminder-language" className="block text-sm font-medium">Message language</label>
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-stretch gap-2">
+              <Select
+                id="reminder-language"
+                disabled={saving}
+                value={language || 'en'}
+                onChange={(e) => { setLanguage(e.target.value); load(e.target.value) }}
+                className="h-11"
+              >
+                {LANGUAGES.map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}
+              </Select>
+              <Button variant="outline" className="min-h-11 gap-2 px-3 whitespace-nowrap" disabled={loading || saving} onClick={() => load()}>
+                <RefreshCw aria-hidden className={loading ? 'size-4 animate-spin' : 'size-4'} /> Refresh
+              </Button>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <Select
-              value={language || 'en'}
-              onChange={(e) => { setLanguage(e.target.value); load(e.target.value) }}
-              className="text-xs w-56"
-            >
-              {LANGUAGES.map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}
-            </Select>
-            <Button size="sm" variant="ghost" className="h-8 text-[11px] gap-1" onClick={() => load()}>
-              <RefreshCw className="w-3.5 h-3.5" /> Refresh
-            </Button>
+          <div className="rounded-xl border border-border bg-muted/30 p-3 sm:p-4 space-y-2">
+            <p className="text-xs font-medium text-muted-foreground">Message preview{preview.language !== 'en' && ' · Draft wording'}</p>
+            <p aria-live="polite" aria-busy={loading} lang={preview.language} className="whitespace-pre-wrap text-sm leading-relaxed">
+              {loading ? 'Preparing the message…' : preview.text}
+            </p>
             {!preview.discloses_balance && kind === 'dues' && (
-              <Badge variant="muted" className="text-[10px]">Amount hidden until the payer is confirmed</Badge>
+              <p className="flex items-start gap-2 border-t border-border pt-2 text-xs leading-5 text-muted-foreground">
+                <ShieldCheck className="mt-0.5 size-4 shrink-0" /> The amount stays hidden until you confirm the payer.
+              </p>
             )}
           </div>
-
-          <pre className="whitespace-pre-wrap text-xs p-3 rounded-lg border border-border bg-muted/30 font-sans text-foreground">{preview.text}</pre>
 
           {blocks.length > 0 && (
             <div className="space-y-1">
               {blocks.map((b) => (
-                <p key={b.code} className="text-xs text-amber-400 flex items-center gap-1.5">
-                  <AlertCircle className="w-3.5 h-3.5 shrink-0" /> {b.message}
+                <p key={b.code} className="text-[13px] leading-5 text-amber-800 dark:text-amber-300 flex items-start gap-2">
+                  <AlertCircle className="mt-1 w-3.5 h-3.5 shrink-0" /> {b.message}
                 </p>
               ))}
               {preview.next_allowed_at && (
-                <p className="text-[11px] text-muted-foreground">Next allowed: {new Date(preview.next_allowed_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}</p>
+                <p className="text-xs text-muted-foreground">Next available {new Date(preview.next_allowed_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}</p>
               )}
             </div>
           )}
 
           {needsConsent && (
             <div className="space-y-2 p-3 rounded-lg border border-border bg-card">
-              <p className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                <ShieldCheck className="w-4 h-4 text-primary" /> Record that the member agreed to WhatsApp reminders
-              </p>
+              <label htmlFor="consent-source" className="block text-sm font-semibold">
+                How did the member agree to WhatsApp reminders?
+              </label>
               <Input
-                placeholder='How they agreed, e.g. "Asked at the desk on joining"'
+                id="consent-source"
+                placeholder="e.g. At the front desk"
                 value={consentSource}
                 onChange={(e) => setConsentSource(e.target.value)}
-                className="text-xs"
               />
-              <label className="flex items-center gap-2 text-xs text-muted-foreground">
-                <input type="checkbox" checked={payerVerified} onChange={(e) => setPayerVerified(e.target.checked)} />
-                This number belongs to the person who pays (otherwise the message will not show the amount)
+              <label className="flex items-start gap-2.5 py-1 text-[13px] leading-5 text-muted-foreground">
+                <input type="checkbox" className="mt-0.5 size-4 shrink-0 accent-primary" checked={payerVerified} onChange={(e) => setPayerVerified(e.target.checked)} />
+                This number belongs to the person who pays.
               </label>
-              <Button size="sm" variant="outline" disabled={saving || !consentSource.trim()} onClick={handleSaveConsent}>
+              <Button size="sm" variant="outline" disabled={loading || saving || !consentSource.trim()} onClick={handleSaveConsent}>
                 Save consent
               </Button>
             </div>
           )}
 
-          <Button className="w-full gap-2" disabled={!preview.can_open || saving} onClick={handleOpenChat}>
-            <MessageCircle className="w-4 h-4" /> Open WhatsApp with this message
+          <Button className="w-full gap-2" disabled={!preview.can_open || saving || loading} onClick={handleOpenChat}>
+            <MessageCircle className="w-4 h-4" /> Open WhatsApp
           </Button>
 
           <div className="space-y-2 pt-3 border-t border-border/40">
             <p className="text-xs font-semibold text-foreground">Or log what happened</p>
-            <div className="grid grid-cols-2 gap-2">
-              <Select value={outcome} onChange={(e) => setOutcome(e.target.value)} className="text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] gap-2">
+              <Select aria-label="Follow-up outcome" value={outcome} onChange={(e) => setOutcome(e.target.value)} className="text-xs">
                 {CONTACT_OUTCOMES.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
               </Select>
-              <Select value={channel} onChange={(e) => setChannel(e.target.value)} className="text-xs">
+              <Select aria-label="Contact method" value={channel} onChange={(e) => setChannel(e.target.value)} className="text-xs">
                 <option value="call">Phone call</option>
                 <option value="in_person">At the desk</option>
                 <option value="whatsapp">WhatsApp</option>
@@ -251,17 +275,17 @@ export function ReminderPreviewDialog({ isOpen, onClose, kind, subjectId, title,
               </Select>
             </div>
             {outcome === 'promised' && (
-              <Input type="date" min={businessDate()} value={promiseDate} onChange={(e) => setPromiseDate(e.target.value)} className="text-xs" />
+              <Input aria-label="Promised payment date" type="date" min={businessDate()} value={promiseDate} onChange={(e) => setPromiseDate(e.target.value)} className="text-xs" />
             )}
             {outcome === 'snoozed' && (
-              <Select value={snoozeDays} onChange={(e) => setSnoozeDays(e.target.value)} className="text-xs">
+              <Select aria-label="Snooze duration" value={snoozeDays} onChange={(e) => setSnoozeDays(e.target.value)} className="text-xs">
                 <option value="1">Until tomorrow 10 AM</option>
                 <option value="3">For 3 days</option>
                 <option value="7">For a week</option>
               </Select>
             )}
-            <Input placeholder="Note (optional)" value={notes} onChange={(e) => setNotes(e.target.value)} className="text-xs" />
-            <Button size="sm" variant="outline" disabled={saving} onClick={handleSaveOutcome}>Save</Button>
+            <Input aria-label="Note (optional)" placeholder="Note (optional)" value={notes} onChange={(e) => setNotes(e.target.value)} className="text-xs" />
+            <Button size="sm" variant="outline" className="w-full" disabled={saving || loading} onClick={handleSaveOutcome}>Save follow-up</Button>
           </div>
         </div>
       )}

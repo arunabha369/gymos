@@ -42,8 +42,8 @@ export function ResetPassword() {
   }
 
   return (
-    <div className="flex min-h-screen w-full items-center justify-center bg-background p-4 text-foreground">
-      <div className="w-full max-w-md space-y-6">
+    <div className="studio-login flex min-h-svh w-full items-center justify-center bg-background p-4 text-foreground">
+      <div className="min-w-0 w-full max-w-md space-y-6">
         <div className="flex flex-col items-center gap-2 text-center">
           <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-lg shadow-primary/20">
             <Dumbbell className="h-6 w-6" />
@@ -67,12 +67,12 @@ export function ResetPassword() {
                   </div>
                 )}
                 <div className="space-y-1.5">
-                  <label className="text-xs font-medium">New password</label>
-                  <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="h-10 text-xs" autoFocus required />
+                  <label htmlFor="new-password" className="text-sm font-medium">New password</label>
+                  <Input type="password" id="new-password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} className="h-11 text-base" autoFocus required />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-xs font-medium">Repeat new password</label>
-                  <Input type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} className="h-10 text-xs" required />
+                  <label htmlFor="confirm-password" className="text-sm font-medium">Repeat new password</label>
+                  <Input type="password" id="confirm-password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} className="h-11 text-base" required />
                 </div>
               </CardContent>
               <CardFooter>

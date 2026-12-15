@@ -7,7 +7,7 @@ export function About({ siteSettings }) {
   return (
     <section id="about" className="py-24 md:py-32 bg-[#0c0f0f] relative overflow-hidden">
       {/* Subtle Ambient Green Radial Glow */}
-      <div className="absolute top-1/2 left-0 -translate-y-1/2 w-[550px] h-[550px] bg-[#B8FF2C]/5 blur-[160px] rounded-full pointer-events-none" />
+      <div className="absolute top-1/2 left-0 -translate-y-1/2 w-[550px] max-w-full h-[550px] bg-[#B8FF2C]/5 blur-[160px] rounded-full pointer-events-none" />
 
       <div className="max-w-7xl mx-auto px-4 md:px-8 relative z-10">
         <div className="flex flex-col lg:flex-row gap-12 lg:gap-16 items-center">

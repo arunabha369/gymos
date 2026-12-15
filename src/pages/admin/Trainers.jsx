@@ -429,7 +429,7 @@ export function Trainers() {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
             <Input
               type="text"
-              aria-label="Search trainers by name or specialty" placeholder="Find a trainer"
+              aria-label="Search trainers by name or specialty" placeholder="Search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="pl-8 text-xs h-8"

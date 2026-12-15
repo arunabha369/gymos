@@ -28,7 +28,7 @@ export function WhyChooseUs({ name }) {
   return (
     <section className="py-16 md:py-20 lg:py-20 lg:min-h-screen  lg:flex lg:flex-col lg:justify-center bg-[#090909] relative overflow-hidden">
       {/* Subtle Radial Neon-Green Ambient Glow */}
-      <div className="absolute top-12 left-1/2 -translate-x-1/2 w-[650px] h-[320px] bg-[#B8FF2C]/5 blur-[160px] rounded-full pointer-events-none" />
+      <div className="absolute top-12 left-1/2 -translate-x-1/2 w-[650px] max-w-full h-[320px] bg-[#B8FF2C]/5 blur-[160px] rounded-full pointer-events-none" />
 
       <div className="max-w-7xl mx-auto px-4 md:px-8 w-full relative z-10 my-auto">
         {/* Section Header */}

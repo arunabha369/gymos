@@ -77,13 +77,13 @@ body:has(.studio-film[open]) { overflow: hidden; }
 .studio-plans { display: flex; flex-wrap: wrap; justify-content: center; gap: 28px; }
 .studio-plans > div { flex: 1 1 285px; max-width: 410px; }
 .studio-plan.is-selected { border-color: var(--lime); }
-.studio-table :is(td,th) { padding: 16px; border-bottom: 1px solid #ffffff14; min-width: 114px; }
+.studio-table :is(td,th) { padding: 16px 10px; border-bottom: 1px solid #ffffff14; overflow-wrap: anywhere; }
 .studio-table th:first-child { text-align: left; }
 .studio-table thead { background: #ffffff0d; color: var(--lime); }
 .club-form h2 { font-size: 1.5rem; padding-bottom: 16px; font-weight: 700; border-bottom: 1px solid #ffffff1a; }
 .club-form fieldset { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 20px; margin-top: 24px; }
 .club-form label { display: grid; gap: 7px; font-weight: 600; font-size: .9rem; }
-.club-form :is(input,textarea,select) {
+.club-form :is(input,textarea,select:not(.wrapped-value),.club-plan-choice) {
   display: block;
   background: #0c0c0c;
   font-size: 1rem;
@@ -94,6 +94,7 @@ body:has(.studio-film[open]) { overflow: hidden; }
   border: 1px solid #ffffff30;
   border-radius: 12px;
 }
+.club-form .club-plan-choice { display: flex; color: inherit; }
 .club-form .club-error { margin-top: 20px; color: #ffb8b8; }
 .club-wide { grid-column: 1 / -1; }
 .club-thanks { text-align: center; }

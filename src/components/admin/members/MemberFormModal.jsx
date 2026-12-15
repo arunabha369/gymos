@@ -153,7 +153,7 @@ export function MemberFormModal({ isOpen, onClose, member = null, initialData = 
       title={isEditing ? 'Edit Member Profile' : initialData ? 'Convert Lead to Registered Member' : 'Register New Member'}
       description={isEditing ? 'Update member details, photo, and documents.' : initialData ? 'Pre-filled from website lead. All fields are fully editable before registration.' : 'Fill in personal details, photo, and documents to enroll a new member.'}
     >
-      <form onSubmit={handleSubmit} className="space-y-4 pt-2 max-h-[80vh] overflow-y-auto pr-1">
+      <form onSubmit={handleSubmit} className="space-y-4 pt-2">
         {/* Profile Photo Section */}
         <MemberPhotoUploader
           memberId={member?.id}
@@ -184,7 +184,7 @@ export function MemberFormModal({ isOpen, onClose, member = null, initialData = 
             <label className="text-xs font-medium text-foreground">Phone Number * (Indian format)</label>
             <Input
               name="phone"
-              placeholder="9876543210 or +91 9876543210"
+              placeholder="e.g. +91 9876543210"
               value={formData.phone}
               onChange={handleChange}
               className={errors.phone ? 'border-destructive focus-visible:ring-destructive' : ''}

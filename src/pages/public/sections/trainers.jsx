@@ -7,7 +7,7 @@ export function Trainers({ trainers }) {
       ? 'grid grid-cols-1 max-w-sm lg:max-w-md mx-auto gap-8 items-stretch'
       : displayTrainers.length === 2
         ? 'grid grid-cols-1 md:grid-cols-2 max-w-3xl lg:max-w-4xl mx-auto gap-8 items-stretch'
-        : 'grid grid-cols-1 md:grid-cols-3 max-w-6xl mx-auto gap-8 items-stretch'
+        : 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 max-w-6xl mx-auto gap-8 items-stretch'
   return (
     <section
       id="trainers"

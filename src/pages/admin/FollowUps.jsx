@@ -273,7 +273,7 @@ export function FollowUps() {
         <Tabs tabs={tabs} activeTab={tab} onChange={setTab} />
         <div className="relative w-full sm:w-72">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <Input placeholder="Search name, code or phone" value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9 text-xs" />
+          <Input aria-label="Search by name, code or phone" placeholder="Name, code or phone" value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9 text-xs" />
         </div>
       </div>
 
@@ -288,7 +288,7 @@ export function FollowUps() {
         <>
           {summary?.on_hold?.instalments > 0 && (
             <p className="text-xs text-muted-foreground flex items-center gap-1.5">
-              <PhoneCall className="w-3.5 h-3.5" />
+              <PhoneCall className="size-4 shrink-0" />
               {summary.on_hold.instalments} due instalments are on hold (promised, snoozed or waiting for a payment check) and are in the next tab.
             </p>
           )}

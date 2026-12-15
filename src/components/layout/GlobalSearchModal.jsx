@@ -132,10 +132,11 @@ export function GlobalSearchModal({
     <Dialog
       isOpen={isOpen}
       onClose={onClose}
+      title="Search the studio"
       maxWidth="max-w-2xl"
       className="p-0 overflow-hidden border-border/80 bg-card shadow-2xl"
     >
-      <div className="flex flex-col max-h-[80vh]">
+      <div className="flex flex-col">
         {/* Search Header Input Bar */}
         <div className="relative flex items-center border-b border-border/70 px-4 py-3.5 bg-muted/20">
           <Search className="w-5 h-5 text-primary shrink-0 mr-3 animate-pulse" />
@@ -145,25 +146,25 @@ export function GlobalSearchModal({
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             aria-label="Find members, phone numbers, receipts, plans or trainers"
-            placeholder="Search the studio"
+            placeholder="Name or code"
             className="w-full bg-transparent text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
           />
           {searchTerm ? (
             <button
-              onClick={() => setSearchTerm('')}
+              aria-label="Clear search" onClick={() => setSearchTerm('')}
               className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent"
             >
               <X className="w-4 h-4" />
             </button>
           ) : (
-            <kbd className="px-1.5 py-0.5 rounded bg-muted text-[10px] font-mono text-muted-foreground border border-border">
+            <kbd className="hidden sm:block px-1.5 py-0.5 rounded bg-muted text-[10px] font-mono text-muted-foreground border border-border">
               ESC
             </kbd>
           )}
         </div>
 
         {/* Results Container */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-5">
+        <div className="pt-4 space-y-5">
           {searching && (
             <div className="py-8 text-center space-y-2">
               <div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto" />

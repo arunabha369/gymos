@@ -543,7 +543,7 @@ export function MemberDetails() {
       {/* Profile Header Hero Card */}
       <div className="p-4 sm:p-6 rounded-2xl border border-border bg-card shadow-sm space-y-6">
         <div className="flex flex-col xl:flex-row items-start xl:items-center justify-between gap-6 [overflow-wrap:anywhere]">
-          <div className="flex min-w-0 max-w-full items-center gap-4">
+          <div className="flex flex-wrap min-w-0 max-w-full items-center gap-4">
             {/* Member Profile Avatar / Photo */}
             <div className="relative h-20 w-20 rounded-2xl bg-primary/20 text-primary font-bold text-2xl flex items-center justify-center border-2 border-primary/30 shrink-0 overflow-hidden shadow-inner">
               {signedPhotoUrl ? (
@@ -553,22 +553,20 @@ export function MemberDetails() {
               )}
             </div>
 
-            <div className="space-y-1">
-              <div className="flex items-center gap-3 flex-wrap">
+            <div className="space-y-2 min-w-0 flex-[1_1_14rem]">
+              <div className="flex items-center gap-2 flex-wrap">
                 <h1 className="text-xl font-bold tracking-tight text-foreground">{member.full_name}</h1>
                 {getStatusBadge(member.status)}
               </div>
 
-              <div className="flex items-center gap-3 text-xs text-muted-foreground flex-wrap">
+              <div className="flex items-center gap-x-3 gap-y-2 text-xs text-muted-foreground flex-wrap">
                 <span className="font-mono font-bold text-primary bg-primary/10 px-2 py-0.5 rounded border border-primary/20">
                   {member.member_code}
                 </span>
-                <span>•</span>
                 <span className="flex items-center gap-1">
                   <Phone className="w-3.5 h-3.5 text-muted-foreground" />
                   {formatVal(member.phone)}
                 </span>
-                <span>•</span>
                 <span className="flex items-center gap-1">
                   <Mail className="w-3.5 h-3.5 text-muted-foreground" />
                   {formatVal(member.email)}
@@ -578,7 +576,7 @@ export function MemberDetails() {
           </div>
 
           {/* Quick Actions Header Toolbar */}
-          <div className="flex items-center gap-2 flex-wrap w-full md:w-auto pt-4 md:pt-0 border-t md:border-t-0 border-border/40">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full xl:w-auto pt-4 xl:pt-0 border-t xl:border-t-0 border-border/40">
             <Button
               size="sm"
               variant="outline"
@@ -676,8 +674,8 @@ export function MemberDetails() {
               </div>
 
               <div>
-                <span className="text-[11px] text-muted-foreground block font-medium">Email Address</span>
-                <span className="font-semibold text-foreground [overflow-wrap:anywhere] block">{formatVal(member.email)}</span>
+                <span className="text-[11px] text-muted-foreground block font-medium">Emergency Contact</span>
+                <span className="font-semibold text-foreground">{formatVal(member.emergency_contact)}</span>
               </div>
 
               <div>
@@ -702,10 +700,8 @@ export function MemberDetails() {
             </div>
 
             <div className="pt-3 border-t border-border/40 text-xs">
-              <span className="text-[11px] text-muted-foreground block font-medium">Emergency Contact</span>
-              <p className="text-xs font-bold text-foreground">
-                {formatVal(member.emergency_contact)}
-              </p>
+              <span className="text-[11px] text-muted-foreground block font-medium">Email Address</span>
+              <span className="font-semibold text-foreground [overflow-wrap:anywhere] block">{formatVal(member.email)}</span>
             </div>
           </div>
 
@@ -725,7 +721,7 @@ export function MemberDetails() {
             <div
               ref={digitalPassRef}
               data-digital-pass="true"
-              className="flex flex-col items-center justify-center p-5 bg-slate-900 rounded-2xl border border-teal-500/40 text-center gap-3.5 shadow-xl text-slate-100 w-full min-w-0"
+              className="flex flex-col items-center justify-center p-5 dark-surface bg-slate-900 rounded-2xl border border-teal-500/40 text-center gap-3.5 shadow-xl text-slate-100 w-full min-w-0"
               style={{ boxSizing: 'border-box' }}
             >
               {/* Gym Branding Header */}

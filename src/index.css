@@ -30,7 +30,7 @@
     --destructive-foreground: 0 0% 100%;
 
     --border: 214 32% 91%;              /* Light Slate Border #E2E8F0 */
-    --input: 214 32% 91%;
+    --input: 214 22% 78%;
     --ring: 174 72% 38%;                /* Teal focus ring */
 
     --radius: 0.5rem;
@@ -80,7 +80,7 @@
     --destructive-foreground: 210 40% 98%;
 
     --border: 220 13% 16%;              /* Subtle border #1d232e */
-    --input: 220 13% 16%;               /* Form control border */
+    --input: 220 9% 28%;               /* Form control border */
     --ring: 174 72% 43%;                /* Teal focus ring */
 
     --radius: 0.5rem;                   /* 8px soft rounded corners */
@@ -155,6 +155,14 @@ body {
   --sidebar-background: 180 4% 7%;
   --border: 208 19% 19%;
 }
+/* Status colours on white cards. Receipts, camera previews and QR passes
+   keep their dark background in either theme. */
+.light .gym-shell :not(.dark-surface, .dark-surface *):is(.text-amber-200, .text-amber-300, .text-amber-400) { color: #92400e; }
+.light .gym-shell :not(.dark-surface, .dark-surface *):is(.text-emerald-200, .text-emerald-300, .text-emerald-400) { color: #065f46; }
+.light .gym-shell :not(.dark-surface, .dark-surface *):is(.text-rose-200, .text-rose-300, .text-rose-400) { color: #9f1239; }
+.light .gym-shell :not(.dark-surface, .dark-surface *):is(.text-sky-200, .text-sky-300, .text-sky-400) { color: #075985; }
+.light .gym-shell :not(.dark-surface, .dark-surface *):is(.text-teal-300, .text-teal-400) { color: #115e59; }
+.light .gym-shell :not(.dark-surface, .dark-surface *).text-indigo-400 { color: #3730a3; }
 .gym-shell :focus-visible { outline: 2px solid hsl(var(--primary)); outline-offset: 2px; }
 .gym-shell main { scroll-padding-block: 24px; }
 .phone-nav {
@@ -184,7 +192,6 @@ body {
 @media (max-width: 767px) {
   .gym-shell :is(input:not([type=checkbox],[type=radio]), textarea, select) { font-size: 16px; min-height: 42px; }
   .gym-shell :is(button, [role=button]) { touch-action: manipulation; }
-  .gym-shell [role=dialog] { padding-bottom: max(1.25rem, env(safe-area-inset-bottom)); overflow-wrap: anywhere; }
   .gym-shell [role=dialog] :is(input, select, textarea) { min-width: 0; max-width: 100%; }
   .gym-shell [role=dialog] button { min-height: 40px; }
   .gym-shell header button { min-height: 40px; }
@@ -200,7 +207,7 @@ body {
 
 /* Size tables against their panel. A landscape tablet can lose 224px to the sidebar. */
 .table-frame { container: ledger / inline-size; }
-.table-frame td { overflow-wrap: anywhere; }
+.table-frame td { overflow-wrap: break-word; }
 .table-frame td .truncate { white-space: normal; overflow: visible; }
 @container ledger (max-width: 1020px) {
   .stacked-table, .stacked-table tbody { display: block; }
@@ -259,6 +266,9 @@ body {
   .money-desk .desk-stats.grid-cols-3 > :last-child .mt-3 { margin-top: 0; }
   .money-desk .desk-stats.grid-cols-3 > :last-child p { display: block; margin: 0; max-width: 40%; }
 }
+@container ledger (max-width: 420px) {
+  .stacked-table td:is([data-field=members],[data-field=trainers]) { grid-column: 1 / -1; }
+}
 @container ledger (min-width: 650px) and (max-width: 1020px) {
   .stacked-table tbody tr { grid-template-columns: repeat(4, minmax(0,1fr)); align-items: center; gap: 1rem; }
   .stacked-table td:is([data-field=full_name],[data-field=name],[data-field=receipt_number]) { grid-column: span 2; }
@@ -266,7 +276,7 @@ body {
   .stacked-table td:is([data-field=action],[data-field=actions],[data-label=""]) { grid-column: span 2; }
   .money-desk .stacked-table td[data-field=task_state] + td[data-field=action] { grid-column: span 2; }
 }
-.gym-shell main :is(h1,h2,h3,h4,.gym-button,.page-heading > div) { overflow-wrap: anywhere; min-width: 0; }
+.gym-shell main :is(h1,h2,h3,h4,.page-heading > div) { overflow-wrap: anywhere; min-width: 0; }
 .gym-shell .gym-button { height: auto; min-height: 2.25rem; max-width: 100%; }
 .gym-shell .gym-button > svg { flex-shrink: 0; }
 .gym-shell .page-heading > div > div:has(> button) { flex-wrap: wrap; max-width: 100%; }
@@ -282,7 +292,7 @@ body {
 .gym-shell :is(.balance-summary,.desk-stats,.contract-totals) { overflow-wrap: anywhere; }
 .gym-shell .desk-stats > div { min-width: 0; }
 @media (max-width: 1023px) {
-  .gym-shell .gym-button,.gym-shell .trainer-tabs > button { min-height: 42px; }
+  .gym-shell .gym-button,.gym-shell .trainer-tabs > button { min-height: 44px; }
   .gym-shell .phone-nav a { min-width: 0; text-align: center; }
   .gym-shell .desk-stats > div > div > div > span { min-width: 0; }
 }
@@ -301,22 +311,29 @@ body {
   .gym-shell .money-desk .page-heading > div > div > button { padding-inline: .4rem; }
   .gym-shell .member-panels > div > div { padding: .75rem; }
 }
-.gym-shell .receipt-range {
-  display: flex; flex: 1 1 40rem; gap: .5rem; align-items: center; flex-wrap: wrap; min-width: 0;
-}
+.gym-shell .receipt-filters { container: receipts / inline-size; grid-template-columns: minmax(0,1fr); }
+.gym-shell .receipt-range { display: grid; grid-template-columns: minmax(0,1fr); gap: .65rem; align-items: center; }
 .gym-shell .receipt-range label {
-  display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex: 1 1 13.5rem;
+  display: flex; align-items: center; gap: .5rem; min-width: 0;
   font-size: .75rem; color: hsl(var(--muted-foreground)); font-weight: 550;
 }
-.gym-shell .receipt-range input { flex: 0 1 11rem; }
-.gym-shell .receipt-range select { flex: 1 1 9rem; }
+.gym-shell .receipt-range input { flex: 1 1 0; }
+@container receipts (width < 34rem) {
+  .gym-shell .receipt-range label { display: grid; grid-template-columns: 2.5rem minmax(0,1fr); }
+}
+@container receipts (min-width: 34rem) {
+  .gym-shell .receipt-range { grid-template-columns: repeat(2,minmax(0,1fr)) auto; }
+  .gym-shell .receipt-range select:last-child { grid-column: 2 / -1; }
+}
+@container receipts (min-width: 52rem) {
+  .gym-shell .receipt-range { grid-template-columns: repeat(2,minmax(0,1.4fr)) auto repeat(2,minmax(0,1fr)); }
+  .gym-shell .receipt-range select:last-child { grid-column: auto; }
+}
 .gym-shell .booking-filters > :is(select,input) { flex: 1 1 11.5rem; }
 .gym-shell .trainer-day { max-width: 100%; justify-content: space-between; }
 .gym-shell input:is([type=date],[type=time]) { min-width: 0; padding-inline: .45rem; }
 .gym-shell input::-webkit-date-and-time-value { min-height: 1.25em; }
 @media (max-width: 767px) {
-  .gym-shell .receipt-range select { flex: 1 1 100%; }
-  .gym-shell .receipt-range .gym-button { padding-inline: .4rem; }
   .gym-shell .trainer-day input { order: 4; flex: 1 1 100%; }
   .gym-shell .trainer-day { width: 100%; }
   .gym-shell .booking-filters > div:first-child { width: 100%; }
@@ -342,5 +359,77 @@ body {
   .studio-login-photo {
     background: linear-gradient(90deg,#090909f2,#09090944),linear-gradient(0deg,#090909 0%,transparent 40%),
       url('./pages/public/images/hero-bg.webp') 83% center / cover;
+  }
+}
+
+/* Keep control labels intact when the surrounding row is narrow. */
+.gym-button {
+  overflow-wrap: normal;
+  word-break: normal;
+  min-inline-size: min-content;
+  line-height: 1.35;
+}
+.gym-button > svg { flex-shrink: 0; }
+.gym-button:has(> .button-spinner) { -webkit-text-fill-color: transparent; }
+.gym-button:has(> .button-spinner) > :not(.button-spinner) { opacity: 0; }
+.gym-button .button-spinner { inset: 0; margin: auto; }
+.gym-shell :is(select, input, textarea) { color-scheme: light; }
+.dark .gym-shell :is(select, input, textarea) { color-scheme: dark; }
+.gym-shell input:is([type=checkbox],[type=radio]) { flex-shrink: 0; }
+.gym-shell .page-heading > div:has(> .gym-button) { gap: .5rem; }
+.gym-shell .stacked-table :is(.gym-button, th, .rounded-full) { overflow-wrap: normal; }
+@container ledger (min-width: 1021px) {
+  .stacked-table :is(th,td) { padding-inline: clamp(.55rem, .9cqi, 1rem); }
+  .stacked-table td:is([data-field=receipt_number],[data-field=transaction_ref]) { overflow-wrap: anywhere; }
+  .stacked-table td:is([data-field=actions],[data-field=action]) .gym-button { white-space: nowrap; }
+}
+/* The trainer history sits inside a dialog and can be narrower than the viewport. */
+.trainer-log { container: attendance / inline-size; }
+@container attendance (max-width: 34rem) {
+  .trainer-log :is(table,tbody) { display: block; }
+  .trainer-log thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .trainer-log tbody tr { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .65rem; padding: .75rem; }
+  .trainer-log td { padding: 0; }
+  .trainer-log td::before { display: block; content: attr(data-label); color: hsl(var(--muted-foreground)); font: 500 .7rem/1.6 "Inter Variable",sans-serif; }
+}
+.gym-dialog {
+  --dialog-pad: clamp(1rem, 3vw, 1.5rem);
+  overflow-wrap: break-word;
+}
+.gym-dialog-heading {
+  padding: var(--dialog-pad);
+  flex: none;
+}
+.gym-dialog-body {
+  padding: var(--dialog-pad);
+  padding-bottom: max(var(--dialog-pad), env(safe-area-inset-bottom));
+  scroll-padding-block: var(--dialog-pad);
+}
+.gym-dialog :is(h2,dd,p,pre,form,label) { min-width: 0; }
+.gym-dialog-body :is(p,dd,pre) { overflow-wrap: anywhere; }
+.gym-dialog-body :is(form,div) > .flex.justify-end:has(> button) { flex-wrap: wrap; }
+.gym-dialog:focus { outline: none; }
+.gym-shell main:has(.gym-dialog), body:has(.gym-dialog) { overflow: hidden; }
+@media (max-height: 500px) {
+  .gym-dialog { display: block; overflow-y: auto; overscroll-behavior: contain; }
+  .gym-dialog .gym-dialog-body { overflow: visible; }
+  .gym-dialog-heading { padding-block: .8rem; }
+}
+@media (max-width: 639px) {
+  .gym-dialog-body .flex.justify-end:has(> .gym-button) > .gym-button { flex: 1 1 auto; }
+  .gym-shell .desk-stats.grid-cols-3 > :last-child > div { gap: .45rem; }
+  .gym-shell .money-desk [aria-pressed] { margin: 0; padding-inline: .4rem; }
+  .gym-shell .money-desk [aria-pressed] > span + span { margin-left: 0; padding-inline: .3rem; }
+}
+.studio-login { overflow-wrap: anywhere; }
+.studio-login input { font-size: 1rem; }
+.studio-login :is(label,button) { overflow-wrap: normal; }
+.studio-login :focus-visible { outline: 2px solid hsl(var(--primary)); outline-offset: 2px; }
+.studio-login form button[type=submit] { min-height: 3rem; }
+@media (prefers-reduced-motion: reduce) {
+  :is(.gym-shell, .studio-login) *, :is(.gym-shell, .studio-login) *::before {
+    animation-duration: .01ms;
+    animation-iteration-count: 1;
+    transition-duration: .01ms;
   }
 }

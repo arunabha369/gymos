@@ -32,10 +32,10 @@ export function NotificationDrawer() {
   }, [])
 
   return (
-    <div className="relative" ref={menuRef}>
+    <div className="sm:relative" ref={menuRef}>
       <button
         onClick={() => setIsOpen(!isOpen)}
-        title="Admin Alerts & Notifications"
+        aria-label="Notifications" aria-expanded={isOpen} title="Notifications"
         className="relative p-2 rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
       >
         <Bell className="w-4 h-4" />
@@ -45,7 +45,7 @@ export function NotificationDrawer() {
       </button>
 
       {isOpen && (
-        <div className="absolute right-[-4.5rem] sm:right-0 z-50 mt-2 w-[calc(100vw-2rem)] sm:w-96 max-h-[75dvh] overflow-y-auto rounded-xl border border-border bg-popover p-4 text-popover-foreground shadow-2xl animate-in fade-in-80 slide-in-from-top-2">
+        <div className="absolute top-full right-4 sm:right-0 z-50 mt-2 w-[calc(100vw-2rem)] sm:w-96 max-h-[75dvh] overflow-y-auto rounded-xl border border-border bg-popover p-4 text-popover-foreground shadow-2xl animate-in fade-in-80 slide-in-from-top-2">
           <div className="flex items-center justify-between pb-3 border-b border-border/40">
             <div className="flex items-center gap-2">
               <Bell className="w-4 h-4 text-primary" />
@@ -53,8 +53,8 @@ export function NotificationDrawer() {
               <Badge variant="default" className="text-[10px]">{notifications.length}</Badge>
             </div>
             <button
-              onClick={() => setIsOpen(false)}
-              className="rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
+              aria-label="Close notifications" onClick={() => setIsOpen(false)}
+              className="rounded size-10 shrink-0 grid place-items-center text-muted-foreground hover:bg-accent hover:text-foreground"
             >
               <X className="w-4 h-4" />
             </button>
@@ -66,7 +66,7 @@ export function NotificationDrawer() {
               <span>All clear! No alerts right now.</span>
             </div>
           ) : (
-            <div className="divide-y divide-border/40 max-h-80 overflow-y-auto my-1">
+            <div className="divide-y divide-border/40 my-1">
               {notifications.map((n) => (
                 <button
                   key={n.id}

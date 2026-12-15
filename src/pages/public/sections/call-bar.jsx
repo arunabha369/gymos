@@ -42,7 +42,7 @@ export function MobileCallBar({ site }) {
             )}
 
             {/* Divider Line (Mobile screens only, hidden on md+ desktop) */}
-            <div className="md:hidden w-[1px] h-6 bg-white/15 mx-0.5" />
+            <div className={site.whatsapp ? "md:hidden w-px h-6 bg-white/15 mx-0.5" : "hidden"} />
 
             {/* Call Now Action Button (Mobile screens only, hidden on md+ desktop) */}
             <a
@@ -51,8 +51,7 @@ export function MobileCallBar({ site }) {
               className="flex md:hidden items-center gap-2 px-2.5 py-1.5 rounded-full text-white hover:bg-white/10 transition-all duration-300 font-body text-xs font-bold uppercase tracking-wider group"
             >
               <div className="w-8 h-8 rounded-full bg-[#B8FF2C]/20 border border-[#B8FF2C]/40 flex items-center justify-center text-[#B8FF2C] shrink-0 group-hover:scale-105 transition-transform relative">
-                <span className="absolute inset-0 rounded-full bg-[#B8FF2C] animate-ping opacity-25 pointer-events-none" />
-                <Phone className="w-4 h-4 fill-[#B8FF2C]" />
+                  <Phone className="w-4 h-4 fill-[#B8FF2C]" />
               </div>
               <span className="hidden sm:inline-block text-[11px] font-extrabold text-[#B8FF2C] whitespace-nowrap">
                 Call Now
