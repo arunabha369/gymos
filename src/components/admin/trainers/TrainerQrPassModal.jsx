@@ -109,7 +109,7 @@ export function TrainerQrPassModal({ isOpen, onClose, trainer, onSuccess }) {
           {/* PASS FOOTER & TOKEN */}
           <div className="space-y-1 pt-1">
             <span className="text-[10px] uppercase tracking-widest font-extrabold text-muted-foreground flex items-center justify-center gap-1">
-              <ShieldCheck className="w-3.5 h-3.5 text-primary" /> GymOS Secured Pass Token
+              <ShieldCheck className="w-3.5 h-3.5 text-primary" /> Studio trainer pass
             </span>
             <p className="text-[11px] font-mono font-bold text-primary truncate px-4">
               {qrToken}

@@ -252,7 +252,7 @@ export function RenewMembershipModal({ isOpen, onClose, member = null, currentMe
               </div>
               <p className="text-[11px] text-rose-300/90 leading-relaxed">
                 Previous membership has <strong>{formatCurrency(currentOutstanding)}</strong> outstanding balance.
-                GymOS maintains strict financial contract isolation — previous dues are <em>not</em> merged into the new contract.
+                These dues stay on the previous membership.
               </p>
             </div>
           )}

@@ -99,7 +99,7 @@ export function NotificationDrawer() {
           )}
 
           <div className="pt-2 border-t border-border/40 text-center">
-            <span className="text-[11px] text-muted-foreground font-medium">GymOS notifications</span>
+            <span className="text-[11px] text-muted-foreground font-medium">Studio notifications</span>
           </div>
         </div>
       )}

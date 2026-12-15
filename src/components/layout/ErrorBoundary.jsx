@@ -39,7 +39,7 @@ export class ErrorBoundary extends React.Component {
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 transition-colors"
             >
               <RefreshCw className="w-3.5 h-3.5" />
-              <span>Reload GymOS</span>
+              <span>Reload the studio</span>
             </button>
           </div>
         </div>

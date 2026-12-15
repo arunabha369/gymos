@@ -529,7 +529,7 @@ export function AssignMembershipModal({ isOpen, onClose, member = null, onSucces
 
             {/* Internal Admin Notes */}
             <div className="space-y-1">
-              <label className="text-xs font-medium text-foreground">Internal Notes (Private GymOS Info)</label>
+              <label className="text-xs font-medium text-foreground">Internal notes (staff only)</label>
               <Textarea
                 placeholder="Optional private notes e.g. 'Student discount approved by Manager'."
                 rows={2}

@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
@@ -56,7 +56,7 @@ export function Login() {
         console.error('[Login] Supabase Auth error:', error.message)
         setErrorMessage('Invalid email or password. Please verify your credentials.')
       } else {
-        toast.success('Welcome back', 'Successfully authenticated into GymOS.')
+        toast.success('Welcome back', 'You’re signed in.')
         navigate('/dashboard', { replace: true })
       }
     } catch (err) {
@@ -68,9 +68,9 @@ export function Login() {
   }
 
   return (
-    <div className="flex min-h-screen w-full bg-background text-foreground">
+    <div className="studio-login flex min-h-screen w-full bg-background text-foreground">
       {/* Left Column: Branding Showcase (Hidden on Mobile) */}
-      <div className="hidden lg:flex lg:w-1/2 flex-col justify-between p-12 bg-gradient-to-br from-card/80 via-background to-card border-r border-border relative overflow-hidden">
+      <div className="studio-login-photo hidden lg:flex lg:w-1/2 flex-col justify-between p-12 bg-gradient-to-br from-card/80 via-background to-card border-r border-border relative overflow-hidden">
         {/* Background ambient glow */}
         <div className="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-primary/10 blur-3xl pointer-events-none" />
         <div className="absolute -bottom-32 -right-32 w-96 h-96 rounded-full bg-sky-500/10 blur-3xl pointer-events-none" />
@@ -81,8 +81,8 @@ export function Login() {
             <Dumbbell className="h-5 w-5" />
           </div>
           <div className="flex flex-col">
-            <span className="text-lg font-bold tracking-tight text-foreground">GymOS</span>
-            <span className="text-[11px] font-medium text-muted-foreground">Gym management</span>
+            <span className="text-lg font-bold tracking-tight text-foreground">Fitness Studio</span>
+            <span className="text-[11px] font-medium text-muted-foreground">Kolkata · Staff portal</span>
           </div>
         </div>
 
@@ -93,16 +93,16 @@ export function Login() {
             <span>Private Staff Portal</span>
           </Badge>
           <h2 className="text-3xl font-extrabold tracking-tight text-foreground leading-tight">
-            Start the day at your desk.
+            Welcome to the studio.
           </h2>
-          <p className="text-sm text-muted-foreground leading-relaxed">
+          <p className="text-sm text-white/85 leading-relaxed">
             Check in members, record payments and see which renewals need a follow-up.
           </p>
         </div>
 
         {/* Footer */}
-        <div className="text-xs text-muted-foreground flex items-center justify-between border-t border-border/40 pt-4 relative z-10">
-          <span>&copy; {new Date().getFullYear()} GymOS Platform</span>
+        <div className="relative z-10 text-xs text-muted-foreground flex items-center justify-between border-t border-border/40 pt-4">
+          <span>&copy; {new Date().getFullYear()} Fitness Studio</span>
           <span className="flex items-center gap-1 text-emerald-400 font-medium">
             <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
             Staff access
@@ -118,10 +118,11 @@ export function Login() {
             <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-lg shadow-primary/20">
               <Dumbbell className="h-6 w-6" />
             </div>
-            <h1 className="text-xl font-bold tracking-tight text-foreground">GymOS</h1>
-            <p className="text-xs text-muted-foreground">Gym management</p>
+            <h1 className="text-xl font-bold tracking-tight text-foreground">Fitness Studio</h1>
+            <p className="text-xs text-muted-foreground">Kolkata · Staff portal</p>
           </div>
 
+          <Link to="/" className="block text-center text-sm text-primary hover:underline">← Fitness Studio website</Link>
           {/* Login Card */}
           <Card className="border-border shadow-2xl bg-card">
             {mode === 'forgot' ? (
@@ -136,7 +137,7 @@ export function Login() {
               <CardContent className="space-y-4">
                 <div className="flex items-start gap-2.5 p-3 rounded-lg border border-emerald-500/30 bg-emerald-500/10 text-emerald-300 text-xs">
                   <Mail className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                  <span>If {email} has a GymOS account, a reset link is on its way. Check your inbox and spam folder.</span>
+                  <span>If {email} has a staff account, a reset link is on its way. Check your inbox and spam folder.</span>
                 </div>
                 <Button type="button" variant="outline" className="w-full text-xs" onClick={() => setMode('signin')}>Back to sign in</Button>
               </CardContent>
