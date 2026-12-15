@@ -75,6 +75,14 @@ function AdminLayout() {
 }
 
 function FullScreenLoader() {
+  const { pathname } = useLocation()
+  if (['/', '/membership', '/contact'].includes(pathname)) {
+    return (
+      <div role="status" className="grid min-h-screen place-items-center bg-[#090909] text-[#b8ff2c]">
+        <Loader2 className="motion-safe:animate-spin" aria-label="Loading gym" />
+      </div>
+    )
+  }
   return (
     <div className="flex min-h-screen w-full flex-col items-center justify-center bg-background text-foreground">
       <div className="flex flex-col items-center gap-4">
@@ -105,6 +113,8 @@ function AppRoutes() {
       <Suspense fallback={<FullScreenLoader />}>
         <Routes>
           <Route path="/" element={<Website />} />
+          <Route path="/membership" element={<Website page="membership" />} />
+          <Route path="/contact" element={<Website page="contact" />} />
           <Route path="/login" element={<Login />} />
           <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="*" element={<Navigate to="/login" replace />} />
@@ -134,6 +144,8 @@ function AppRoutes() {
       <Routes>
         <Route path="/login" element={<Navigate to="/dashboard" replace />} />
         <Route path="/website" element={<Website />} />
+        <Route path="/website/membership" element={<Website page="membership" />} />
+        <Route path="/website/contact" element={<Website page="contact" />} />
         <Route path="/*" element={<AdminLayout />} />
       </Routes>
     </Suspense>
