@@ -1,5 +1,5 @@
 import React from 'react'
-import { useLocation } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { NAVIGATION_ITEMS } from '@/lib/constants'
 import { Button } from '@/components/ui/button'
 import { NotificationDrawer } from '@/components/layout/NotificationDrawer'
@@ -32,7 +32,7 @@ export function Topbar({ onMenuClick, onQuickActionClick, onSearchClick }) {
         </button>
 
         <div className="flex items-center gap-2">
-          <span className="text-xs text-muted-foreground hidden sm:inline-block">GymOS /</span>
+          <Link className="text-xs text-muted-foreground hidden lg:inline-block hover:text-primary" to="/">Fitness Studio /</Link>
           <h1 className="text-sm sm:text-base font-semibold tracking-tight text-foreground">{currentTitle}</h1>
         </div>
       </div>

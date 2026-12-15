@@ -64,11 +64,11 @@ export function Sidebar({ onItemClick }) {
         <div className="flex flex-col min-w-0">
           <div className="flex items-center gap-1.5 min-w-0">
             <span className="font-bold text-sm tracking-tight text-foreground [overflow-wrap:anywhere] leading-snug">
-              {gymSettings?.name || 'GymOS Club'}
+              {gymSettings?.name || 'Fitness Studio'}
             </span>
           </div>
           <span className="text-[11px] text-muted-foreground leading-snug">
-            Gym Management OS
+            Studio management
           </span>
         </div>
       </div>

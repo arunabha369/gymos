@@ -66,7 +66,6 @@ function AdminLayout() {
           <Route path="/settings" element={guarded('/settings', <Settings />)} />
           <Route path="/team" element={guarded('/team', <Team />)} />
           <Route path="/profile" element={<Profile />} />
-          <Route path="/" element={<Navigate to="/dashboard" replace />} />
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Routes>
       </Suspense>
@@ -90,7 +89,7 @@ function FullScreenLoader() {
           <Dumbbell className="h-6 w-6 animate-pulse" />
         </div>
         <div className="flex flex-col items-center gap-1">
-          <h1 className="text-lg font-bold tracking-tight text-foreground">GymOS</h1>
+          <h1 className="text-lg font-bold tracking-tight text-foreground">Fitness Studio</h1>
           <p className="text-xs text-muted-foreground flex items-center gap-1.5">
             <Loader2 className="w-3.5 h-3.5 animate-spin text-primary" />
             <span>Authenticating management session...</span>
@@ -143,6 +142,9 @@ function AppRoutes() {
     <Suspense fallback={<FullScreenLoader />}>
       <Routes>
         <Route path="/login" element={<Navigate to="/dashboard" replace />} />
+        <Route path="/" element={<Website />} />
+        <Route path="/membership" element={<Website page="membership" />} />
+        <Route path="/contact" element={<Website page="contact" />} />
         <Route path="/website" element={<Website />} />
         <Route path="/website/membership" element={<Website page="membership" />} />
         <Route path="/website/contact" element={<Website page="contact" />} />

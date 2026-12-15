@@ -37,7 +37,7 @@ export function ResetPassword() {
       return
     }
     setRecoveryMode(false)
-    toast.success('Password updated', 'You can keep using GymOS with your new password.')
+    toast.success('Password updated', 'You can keep using Fitness Studio with your new password.')
     navigate('/dashboard', { replace: true })
   }
 
@@ -48,7 +48,7 @@ export function ResetPassword() {
           <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-lg shadow-primary/20">
             <Dumbbell className="h-6 w-6" />
           </div>
-          <h1 className="text-xl font-bold tracking-tight">GymOS</h1>
+          <h1 className="text-xl font-bold tracking-tight">Fitness Studio</h1>
         </div>
         <Card className="border-border bg-card shadow-2xl">
           <CardHeader className="space-y-1 pb-4">

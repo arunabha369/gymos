@@ -287,7 +287,7 @@ export function EnquiryDetailsModal({ isOpen, onClose, enquiry, onStatusChange, 
         <div className="p-3.5 rounded-xl border border-border/60 bg-card space-y-2">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-foreground">Private Staff Follow-Up Notes</span>
-            <span className="text-[10px] text-muted-foreground">GymOS Internal Only</span>
+            <span className="text-[10px] text-muted-foreground">Staff only</span>
           </div>
 
           <Textarea

@@ -15,7 +15,7 @@ export function ProtectedRoute({ children }) {
             <Dumbbell className="h-6 h-6 animate-pulse" />
           </div>
           <div className="flex flex-col items-center gap-1">
-            <h1 className="text-lg font-bold tracking-tight">GymOS</h1>
+            <h1 className="text-lg font-bold tracking-tight">Fitness Studio</h1>
             <p className="text-xs text-muted-foreground flex items-center gap-1.5">
               <Loader2 className="w-3.5 h-3.5 animate-spin text-primary" />
               <span>Authenticating management session...</span>

@@ -145,7 +145,7 @@ export function GlobalSearchModal({
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             aria-label="Find members, phone numbers, receipts, plans or trainers"
-            placeholder="Search GymOS"
+            placeholder="Search the studio"
             className="w-full bg-transparent text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
           />
           {searchTerm ? (

@@ -139,20 +139,20 @@ body {
 .gym-shell {
   --background: 200 22% 96%;
   --muted-foreground: 213 15% 39%;
-  --primary: 168 84% 26%;
+  --primary: 86 79% 23%;
   --sidebar-primary: var(--primary);
   --border: 208 18% 87%;
   font-variant-numeric: tabular-nums;
 }
 .dark .gym-shell {
-  --background: 210 28% 7%;
-  --card: 210 23% 11%;
+  --background: 0 0% 4%;
+  --card: 0 0% 9%;
   --muted: 210 19% 16%;
   --muted-foreground: 211 15% 69%;
-  --primary: 164 73% 59%;
-  --primary-foreground: 174 75% 8%;
+  --primary: 80 100% 59%;
+  --primary-foreground: 80 82% 5%;
   --sidebar-primary: var(--primary);
-  --sidebar-background: 211 26% 9%;
+  --sidebar-background: 180 4% 7%;
   --border: 208 19% 19%;
 }
 .gym-shell :focus-visible { outline: 2px solid hsl(var(--primary)); outline-offset: 2px; }
@@ -322,4 +322,25 @@ body {
   .gym-shell .booking-filters > div:first-child { width: 100%; }
   .gym-shell .booking-filters select { flex: 1 1 100%; }
   .gym-shell [role=dialog] :is(input[type=time],input[type=date]) { max-width: 100%; }
+}
+
+.studio-login {
+  --primary: 80 100% 59%;
+  --primary-foreground: 80 82% 5%;
+  --ring: var(--primary);
+  --background: 0 0% 4%;
+  --card: 0 0% 9%;
+  --foreground: 0 0% 98%;
+  --card-foreground: var(--foreground);
+  --muted-foreground: 216 10% 73%;
+  --input: 0 0% 21%;
+  --border: 0 0% 16%;
+  --muted: 0 0% 14%;
+  color-scheme: dark;
+}
+@media (min-width: 1024px) {
+  .studio-login-photo {
+    background: linear-gradient(90deg,#090909f2,#09090944),linear-gradient(0deg,#090909 0%,transparent 40%),
+      url('./pages/public/images/hero-bg.webp') 83% center / cover;
+  }
 }

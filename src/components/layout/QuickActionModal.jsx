@@ -28,7 +28,7 @@ export function QuickActionModal({
     <Dialog
       isOpen={isOpen}
       onClose={onClose}
-      title="GymOS Quick Actions"
+      title="Quick actions"
       description="Select an operational workflow to perform instant actions."
       maxWidth="max-w-xl"
     >
