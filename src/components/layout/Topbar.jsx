@@ -34,7 +34,7 @@ export function Topbar({ onMenuClick, onQuickActionClick, onSearchClick }) {
         </button>
 
         <div className="flex items-center gap-2">
-          <Link className="text-xs text-muted-foreground hidden xl:inline-block hover:text-primary" to={isDemo ? '/dashboard' : '/'}>{isDemo ? 'Pulse Fitness Studio' : 'Fitness Studio'} /</Link>
+          <Link className="text-xs text-muted-foreground hidden xl:inline-block hover:text-primary" to={isDemo ? '/dashboard' : '/'}>Fitness Studio /</Link>
           <h1 className="text-sm sm:text-base font-semibold tracking-tight text-foreground">{currentTitle}</h1>
         </div>
       </div>

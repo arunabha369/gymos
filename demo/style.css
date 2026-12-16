@@ -11,6 +11,14 @@
   font-weight: 650;
 }
 .demo-bar span, .demo-bar button { display: inline-flex; align-items: center; gap: .45rem; }
+.demo-bar span strong { font-weight: inherit; }
+@media (max-width: 359px) {
+  .demo-bar { padding-inline: .65rem; }
+  .demo-bar span svg { display: none; }
+}
+@media (min-width: 1024px) {
+  .demo-bar span strong { display: none; }
+}
 .demo-bar button { min-height: 44px; padding-inline: .55rem; }
 .demo-bar button:focus-visible { outline: 2px solid #162401; outline-offset: -3px; }
 .demo-bar input { width: 100%; padding: .5rem; color: #111; background: white; margin-bottom: .5rem; }

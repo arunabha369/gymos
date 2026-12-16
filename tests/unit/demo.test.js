@@ -4,22 +4,42 @@ import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 import { sampleCalendar, summary, receiptPage, duesPage } from '../../demo/records.js'
 import { SampleQuery } from '../../demo/query.js'
+import { user } from '../../demo/auth.js'
 import { withStudioContact } from '../../demo/contact.js'
 
 const fixture = name => gunzipSync(readFileSync(new URL('../../demo/fixtures/' + name + '.json.gz', import.meta.url))).toString()
 const data = JSON.parse(fixture('data'))
 
-test('the public studio phone appears only on the demo gym and receipt headers', () => {
-  const settings = JSON.parse(withStudioContact('/data.json.gz', fixture('data')))
+test('the demo shows one studio identity across settings, the owner profile and every receipt', () => {
+  const { tables } = JSON.parse(withStudioContact('/data.json.gz', fixture('data')))
   const receipts = JSON.parse(withStudioContact('/receipts.json.gz', fixture('receipts')))
   const original = JSON.parse(fixture('receipts'))
-  const phone = settings.tables.gym_settings[0].phone
-  assert.equal(phone, '9749384828')
-  assert.deepEqual(settings.tables.members, data.tables.members)
-  assert.deepEqual(settings.tables.trainers, data.tables.trainers)
+  const expected = { name: 'Fitness Studio', phone: '9749384828', email: 'growwithhustler@gmail.com' }
+  const contact = ({ name, phone, email }) => ({ name, phone, email })
+  assert.deepEqual(contact(tables.gym_settings[0]), expected)
+  assert.equal(user.email, expected.email)
+  assert.equal(tables.profiles.find(row => row.id === user.id).email, expected.email)
+  assert.deepEqual(tables.members, data.tables.members)
+  assert.doesNotMatch(JSON.stringify(tables), /pulse ?fitness/i)
+  for (const [i, trainer] of tables.trainers.entries()) {
+    assert.equal(trainer.phone, data.tables.trainers[i].phone)
+    assert.match(trainer.email, /\.example$/)
+  }
   for (const [id, receipt] of Object.entries(receipts)) {
-    assert.equal(receipt.gym_info.phone, phone)
+    assert.deepEqual(contact(receipt.gym_info), expected)
     assert.deepEqual(receipt.member_info, original[id].member_info)
+  }
+})
+
+test('every language in the demo uses the studio name and keeps sending disabled', () => {
+  const drafts = withStudioContact('/drafts.json.gz', fixture('drafts'))
+  assert.doesNotMatch(drafts, /pulse ?fitness/i)
+  for (const languages of Object.values(JSON.parse(drafts))) {
+    for (const lang of ['en', 'bn', 'hi']) {
+      assert.equal(languages[lang].gym_name, 'Fitness Studio')
+      assert.match(languages[lang].text, /Fitness Studio/)
+      assert.equal(languages[lang].can_open, false)
+    }
   }
 })
 

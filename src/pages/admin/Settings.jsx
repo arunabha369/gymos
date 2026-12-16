@@ -190,7 +190,7 @@ export function Settings() {
                   name="email"
                   value={formData.email}
                   onChange={handleChange}
-                  placeholder="info@gymos.com"
+                  placeholder="Studio email address"
                 />
               </div>
             </div>

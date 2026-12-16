@@ -9,6 +9,7 @@ import { ThemeProvider } from '@/context/ThemeContext'
 import { ErrorBoundary } from '@/components/layout/ErrorBoundary'
 import { useToast } from '@/hooks/useToast'
 import '@/index.css'
+import { studio } from './contact.js'
 import './style.css'
 
 function DemoBar() {
@@ -17,7 +18,7 @@ function DemoBar() {
   const url = new URL('/demo', location.origin).href
   async function share() {
     try {
-      if (navigator.share) return await navigator.share({ title: 'GymOS owner demo', url })
+      if (navigator.share) return await navigator.share({ title: studio.name + ' · GymOS owner demo', url })
       await navigator.clipboard.writeText(url)
       toast.success('Demo link copied', 'Anyone with the link can explore the sample gym.')
     } catch (error) {
@@ -26,7 +27,7 @@ function DemoBar() {
   }
   return (
     <div className="demo-bar print-hidden">
-      <span><Eye size={15} aria-hidden />Demo · Read-only sample</span>
+      <span><Eye size={15} aria-hidden /><strong>{studio.name} ·</strong>Read-only demo</span>
       <button onClick={share} aria-label="Share demo link"><Share2 size={15} aria-hidden /> Share</button>
       {showLink && <input readOnly value={url} aria-label="Demo link" onFocus={e => e.target.select()} autoFocus />}
     </div>
