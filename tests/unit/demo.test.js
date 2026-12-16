@@ -4,9 +4,24 @@ import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 import { sampleCalendar, summary, receiptPage, duesPage } from '../../demo/records.js'
 import { SampleQuery } from '../../demo/query.js'
+import { withStudioContact } from '../../demo/contact.js'
 
 const fixture = name => gunzipSync(readFileSync(new URL('../../demo/fixtures/' + name + '.json.gz', import.meta.url))).toString()
 const data = JSON.parse(fixture('data'))
+
+test('the public studio phone appears only on the demo gym and receipt headers', () => {
+  const settings = JSON.parse(withStudioContact('/data.json.gz', fixture('data')))
+  const receipts = JSON.parse(withStudioContact('/receipts.json.gz', fixture('receipts')))
+  const original = JSON.parse(fixture('receipts'))
+  const phone = settings.tables.gym_settings[0].phone
+  assert.equal(phone, '9749384828')
+  assert.deepEqual(settings.tables.members, data.tables.members)
+  assert.deepEqual(settings.tables.trainers, data.tables.trainers)
+  for (const [id, receipt] of Object.entries(receipts)) {
+    assert.equal(receipt.gym_info.phone, phone)
+    assert.deepEqual(receipt.member_info, original[id].member_info)
+  }
+})
 
 test('the demo contains fictional contacts, with no working links or tokens', () => {
   for (const name of ['data', 'drafts', 'members', 'receipts', 'trainer', 'visits']) {

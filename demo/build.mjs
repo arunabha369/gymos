@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react'
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 import { fileURLToPath } from 'node:url'
+import { withStudioContact } from './contact.js'
 
 const path = file => fileURLToPath(new URL(file, import.meta.url))
 const forbidden = new Set(['../src/context/AuthContext.jsx', '../src/lib/supabase.js', '../src/services/teamService.js'].map(path))
@@ -39,7 +40,7 @@ await build({
         }
         if (id.startsWith(path('fixtures/')) && id.endsWith('.json.gz')) {
           const text = gunzipSync(readFileSync(id)).toString()
-          return 'export default ' + JSON.stringify(text)
+          return 'export default ' + JSON.stringify(withStudioContact(id, text))
         }
       }
     }
