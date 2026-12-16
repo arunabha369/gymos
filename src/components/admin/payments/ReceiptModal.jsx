@@ -342,7 +342,7 @@ export function ReceiptModal({ isOpen, onClose, payment = null }) {
                   <Dumbbell className="w-5 h-5" />
                 </div>
               )}
-              <div>
+              <div className="min-w-0 [overflow-wrap:anywhere]">
                 <h3 className="text-base font-extrabold text-white tracking-wide">{gymName}</h3>
                 <p className="text-[11px] text-slate-400">{[gymPhone, gymEmail].filter(v => v !== '—').join(' • ')}</p>
                 {gymAddress !== '—' && <p className="text-[11px] text-slate-400">{gymAddress}</p>}
